@@ -1,4 +1,4 @@
-// Einstellungen für Punkte und Linien (über die Legende) sowie Grundkarte und Namen (Knopf auf der Karte). Werte bleiben im Browser gespeichert und gelten auch für den Export.
+// Einstellungen für Punkte und Linien, dazu die Farben der Filter. Punkte und Linien (über die Legende) sowie Grundkarte und Namen (Knopf auf der Karte). Werte bleiben im Browser gespeichert und gelten auch für den Export.
 const VOR = { punkt: 1, punktA: 1, gleich: 0, schrift: 13, menge: 1, buendel: 0, zahl: 1, linie: 1, linieA: 1, bogen: 1, grund: 'grau', grenzen: 1 };
 // Grundkarten aus Natural Earth, ohne fremden Kartendienst: [Name, Land, Wasser, Grenzen, Küstenlinie?]
 const GRUND = {
@@ -9,26 +9,35 @@ const GRUND = {
   umriss: ['Outlines', 'var(--bg)', 'var(--bg)', 'light-dark(#87918e,#64756f)', 1],
 };
 const GRENZEN = { punkt: [.4, 2.5], punktA: [.2, 1], gleich: [0, 1], schrift: [9, 24], menge: [.25, 4], buendel: [-2, 99], zahl: [0, 1], linie: [.3, 4], linieA: [.3, 3], bogen: [0, 1], grenzen: [0, 1] };
-const FARBEN = /^(ein|schrift|linien|k\d|erde|wasser)$/, wurzel = document.documentElement;
+const FARBEN = /^(ein|schrift|linien|erde|wasser)$/, HEX = /^#[0-9a-f]{6}$/i, wurzel = document.documentElement;
 
 export const stil = { ...VOR };
 const farben = {};
 const setzeFarbe = (n, w) => { if (w) { farben[n] = w; wurzel.style.setProperty('--' + n, w); } else { delete farben[n]; wurzel.style.removeProperty('--' + n); } };
 const setzeGrund = g => { stil.grund = g; ['erde', 'wasser', 'grenzen'].forEach((n, i) => { delete farben[n]; wurzel.style.setProperty('--' + n, GRUND[g][i + 1]); }); };
+// Farben der zehn Filter: "p0" bis "p9" aus der Vorgabe in index.html oder #rrggbb; null = alle wie vorgegeben. In der Vorschau hier gemerkt, bei eigenen Daten im Datensatz.
+let vorschau = null;
+export const VORGABE = Array.from({ length: 10 }, (_, k) => 'p' + k), css = f => HEX.test(f) ? f : `var(--${f})`;
+export const filterfarben = {
+  vorschau: () => vorschau,
+  zeige: l => VORGABE.forEach((p, k) => { const f = l?.[k]; if (f && f !== p && (HEX.test(f) || VORGABE.includes(f))) wurzel.style.setProperty('--k' + k, css(f)); else wurzel.style.removeProperty('--k' + k); }),
+  merke: l => { vorschau = l; merke(); filterfarben.zeige(l); },
+};
 export const kueste = () => GRUND[stil.grund][4];
 setzeGrund(stil.grund);
 try {
   const g = JSON.parse(localStorage.getItem('smos-stil')) || {};
   if (Object.hasOwn(GRUND, g.grund)) setzeGrund(g.grund);
   for (const k in GRENZEN) { const w = g[k], [a, b] = GRENZEN[k]; if (typeof w === 'number' && w >= a && w <= b) stil[k] = w; }
-  for (const n in g.farben) if (FARBEN.test(n) && /^#[0-9a-f]{6}$/i.test(g.farben[n])) setzeFarbe(n, g.farben[n]);
+  for (const n in g.farben) if (FARBEN.test(n) && HEX.test(g.farben[n])) setzeFarbe(n, g.farben[n]);
+  const alt = VORGABE.map((p, k) => g.filter?.[k] ?? g.farben?.['k' + k] ?? p); if (alt.some((f, k) => f !== VORGABE[k])) vorschau = alt;          // früher standen sie bei den Punkten
 } catch (e) { /* ohne Speicher gelten die Vorgaben */ }
-const merke = () => { try { localStorage.setItem('smos-stil', JSON.stringify({ ...stil, farben })); } catch (e) { /* dann nur bis zum Neuladen */ } };
+const merke = () => { try { localStorage.setItem('smos-stil', JSON.stringify({ ...stil, farben, filter: vorschau })); } catch (e) { /* dann nur bis zum Neuladen */ } };
 
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const hex = n => { const t = el('i'); t.style.color = `var(--${n})`; document.body.append(t); const f = getComputedStyle(t).color; t.remove(); return '#' + f.match(/[\d.]+/g).slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
+export const hex = n => { const t = el('i'); t.style.color = css(n); document.body.append(t); const f = getComputedStyle(t).color; t.remove(); return '#' + f.match(/[\d.]+/g).slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); };
 
-// K: { KAT, ARTEN, bunt(), namen(), setzeNamen(an), neu() }; neu() zeichnet die Karte mit den neuen Werten
+// K: { bunt(), namen(), setzeNamen(an), neu() }; neu() zeichnet die Karte mit den neuen Werten
 export function verbinde(kasten, K) {
   let offen = null;
   const zu = fokus => { if (!offen) return; const b = offen; offen = null; kasten.hidden = true; b.setAttribute('aria-expanded', false); if (fokus) b.focus(); };
@@ -40,8 +49,8 @@ export function verbinde(kasten, K) {
   const wahl = (text, k, werte) => { const s = el('select', {}, ...werte.map(([w, t]) => new Option(t, w))); s.value = stil[k]; s.onchange = () => { stil[k] = +s.value; geaendert(); }; return el('label', { className: 'zug' }, el('span', {}, text), s); };
   const prozent = w => Math.round(w * 100) + '%';
   const TEILE = {
-    punkte: { titel: 'Dots', werte: ['punkt', 'punktA', 'gleich', 'buendel'], farben: ['ein', ...K.KAT.map((_, k) => 'k' + k)], bau: () => [
-      ...(K.bunt() ? [el('div', { className: 'palette' }, ...K.KAT.map((t, k) => t && farbe(t, 'k' + k)).filter(Boolean))] : [farbe('Colour', 'ein')]),
+    punkte: { titel: 'Dots', werte: ['punkt', 'punktA', 'gleich', 'buendel'], farben: ['ein'], bau: () => [
+      ...(K.bunt() ? [] : [farbe('Colour', 'ein')]),
       regler('Size', 'punkt', .1, prozent), regler('Opacity', 'punktA', .05, prozent), haken('Same size for all dots', !!stil.gleich, an => stil.gleich = +an),
       wahl('Group nearby institutes', 'buendel', [[-2, 'More'], [0, 'Normal'], [2, 'Less'], [99, 'Not at all']])] },
     linien: { titel: 'Lines', werte: ['linie', 'linieA', 'bogen'], farben: ['linien'], bau: () => [

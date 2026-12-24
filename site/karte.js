@@ -13,7 +13,7 @@ const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
 try { const l = await Promise.all((eigen || leer ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : leer ? [l[0], [], [], []] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
-const { stil, verbinde, kueste } = await import('./stil.js');
+const { stil, verbinde, kueste, filterfarben } = await import('./stil.js'); filterfarben.zeige(eigen ? eigen.farben : filterfarben.vorschau());
 const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; Q?.leiste(eigen, leer); $('export').disabled = leer; $('leer').hidden = !leer;
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
@@ -294,7 +294,8 @@ $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
 const setzeNamen = an => { namen = an; $('namen').setAttribute('aria-pressed', an); male(); };
 $('namen').onclick = () => { setzeNamen(!namen); einstellung.frisch(); };
-const einstellung = verbinde($('stil'), { KAT, ARTEN, bunt: () => bunt, namen: () => namen, setzeNamen, neu: () => { leseFarben(); L = gruppe(T.k); legende(); neu(); info(); } });
+const frisch = () => { leseFarben(); L = gruppe(T.k); legende(); neu(); info(); };
+const einstellung = verbinde($('stil'), { bunt: () => bunt, namen: () => namen, setzeNamen, neu: frisch });
 function farbig(an) {          // Farben je Anwendung oder alles in neutraler Farbe; der Filter gilt in beiden Fällen
   bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende(); einstellung.zu();
 }
@@ -313,6 +314,13 @@ $('tempo').onchange = () => { try { localStorage.setItem('smos-tempo', $('tempo'
 try { const t = localStorage.getItem('smos-tempo'); if (t && [...$('tempo').options].some(o => o.value === t)) $('tempo').value = t; } catch (e) {}
 $('modus').onchange = () => { stopp(); if ($('modus').value === 'jahr') zeit(bis, bis); else zeit(Y0, bis); };
 const roA = new ResizeObserver(achse);
+
+// Filter bearbeiten: bei eigenen Daten ganz, sonst nur die Farben der festen Anwendungen
+$('filter-knopf').hidden = leer;
+$('filter-knopf').onclick = async () => {
+  const k = $('filter-knopf'); k.disabled = true;
+  try { const F = await import('./filter.js'); if (eigen) F.bearbeite(eigen); else F.faerbe(KAT, KAT.map((_, i) => d3.sum(P, p => p.kat === i)), frisch); } catch (e) { console.error(e); } k.disabled = false;
+};
 
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
 function aufnahme() {
@@ -338,7 +346,7 @@ const legende = () => {
   const r = v => Math.min(10, v * stil.punkt).toFixed(1), kr = (x, v) => `<circle cx="${x}" cy="11" r="${r(v)}" fill="var(--k0)"/>`, R = r(8);
   $('legP').innerHTML = `<svg width="46" height="22" opacity="${stil.punktA}">${kr(8, stil.gleich ? 5 : 2.5)}${kr(31, stil.gleich ? 5 : 8)}${bunt && !stil.gleich ? `<path d="M31 11V${11 - R}a${R} ${R} 0 0 1 ${(R * .866).toFixed(2)} ${R * 1.5}z" fill="var(--k1)"/>` : ''}</svg>`;
   $('legL').innerHTML = `<svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linien)" stroke-width="${breite(n)}"/>`).join('')}</svg>`;
-  $('legT').textContent = stil.gleich ? 'Dots = institutes' : 'Size = papers';
+  $('legT').textContent = stil.gleich ? 'Dots = institutes' : 'Size = # papers';
 };
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
