@@ -18,11 +18,11 @@ async function hole(pfad, werte, o) {
     if (r?.status === 401) throw { text: o.key ? 'OpenAlex does not accept this API key.' : 'OpenAlex needs an API key for this search. Enter a free key below.' };
     if (r?.status === 400 && JE > 100 && /per.?page/i.test(meldung)) { JE = 100; continue; }
     if ((!r || r.status === 429 || r.status >= 500) && warte <= 60 && versuch < (o.da ? 8 : 4) && !o.halt?.aborted) {
-      if (warte > 3) o.melde(`${r ? 'OpenAlex is busy' : 'No connection to OpenAlex'}. Trying again in ${Math.round(warte)} seconds …`);
+      if (warte > 3) o.melde(`${r ? 'OpenAlex is busy' : 'No connection to OpenAlex'}. Trying again in ${Math.round(warte)} seconds …`, undefined, o.da > 0);
       await schlafe(warte * 1000 + Math.random() * 500, o); continue;
     }
     if (!r) throw { ende: 'connection lost', text: 'OpenAlex could not be reached. Please check your connection and try again.' };
-    if (r.status === 429) throw { ende: 'daily allowance used up', text: o.key ? 'The daily OpenAlex allowance of this API key is used up. It resets at midnight UTC.' : 'OpenAlex limits searches without an API key, and the limit is reached. Enter a free key below, or try again later.' };
+    if (r.status === 429) throw { ende: warte <= 60 ? 'OpenAlex is too busy' : 'daily allowance used up', text: o.key ? 'The daily OpenAlex allowance of this API key is used up. It resets at midnight UTC.' : 'OpenAlex limits searches without an API key, and the limit is reached. Enter a free key below, or try again later.' };
     if (r.status >= 500) throw { ende: 'OpenAlex stopped answering', text: 'OpenAlex is not available right now. Please try again later.' };
     throw { text: `OpenAlex does not understand these filters. ${meldung.slice(0, 160)}` };
   }
@@ -57,12 +57,12 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
     o.da = paper.size; const reicht = o.da + Math.floor(o.rest / SUCHE) * JE;
     melde(`Loading ${zahl(o.da)} of ${zahl(soll)} papers …${reicht < soll ? ` Your OpenAlex allowance for today covers about ${zahl(Math.round(reicht / 1000) * 1000)}.` : ''}`, .9 * o.da / soll, true);
   };
-  const orte = new Map(); let ortung = Promise.resolve(), gefragt = 0, laufend = 0;          // läuft neben dem Laden her, damit das Kontingent dafür noch reicht
-  const orteNach = mindestens => { while (offen.length && offen.length >= mindestens) { const ids = offen.splice(0, 100); ortung = ortung.then(async () => { gefragt += ids.length; try { (await verorte(ids, o)).forEach(i => orte.set(i.id, i)); } catch (e) { if (!e.ende) throw e; ende ||= e.ende; } }); ortung.catch(() => {}); } return ortung; };
+  const orte = new Map(), ohneHalt = { key, signal, melde, da: 1 }, reihe = [0, 1, 2].map(() => Promise.resolve()); let dran = 0, gefragt = 0, laufend = 0;          // läuft neben dem Laden her, damit das Kontingent dafür noch reicht
+  const orteNach = mindestens => { while (offen.length && offen.length >= mindestens) { const ids = offen.splice(0, 100), k = dran++ % 3; reihe[k] = reihe[k].then(async () => { gefragt += ids.length; try { (await verorte(ids, ohneHalt)).forEach(i => orte.set(i.id, i)); } catch (e) { if (!e.ende) throw e; ende ||= e.ende; } }); reihe[k].catch(() => {}); } return Promise.all(reihe); };
   // false: aufhören, weil gewünscht oder weil der Rest des Kontingents für die Orte gebraucht wird
   const weiter = () => { if (!ende && halt?.aborted) ende = 'stopped early'; if (!ende && o.rest < SUCHE * (laufend + 1) + LISTE * ((inst.size - gefragt) / 100 + 6 * (laufend + 1))) ende = 'daily allowance used up'; return !ende; };
   const seite = async (mehr, extra = '') => { laufend++; let d; try { d = await hole('works', { ...werte, filter: grund + extra, ...mehr }, o); } finally { laufend--; } nimm(d); orteNach(100); return d; };
-  const versuche = async f => { try { await f(); } catch (e) { if (!e.ende || !o.da) throw e; ende ||= e.ende; } };
+  const versuche = async f => { try { await f(); } catch (e) { if (!e.ende || !o.da) throw e; ende ||= halt?.aborted ? 'stopped early' : e.ende; } };
 
   melde('Searching OpenAlex …');
   const erste = await hole('works', { ...werte, filter: grund, page: 1 }, o); gesamt = erste.meta.count; if (!gesamt) throw { text: 'OpenAlex found no papers for these filters.' };
