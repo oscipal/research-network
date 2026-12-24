@@ -2,7 +2,7 @@
 // karte.js liefert mit aufnahme() den eingefrorenen Stand; die Encoder werden erst bei Bedarf geladen.
 const VIDEO = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
 const GIF = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
-const BPS = 10, HALT = 2000, KOPF = 46, ACHSE = 104;          // Bilder pro Sekunde im Video, ms Standzeit am Ende, Höhe von Titelzeile und Zeitachse
+const BPS = 10, HALT = 2000, KOPF = 46, ACHSE = 66;          // Bilder pro Sekunde im Video, ms Standzeit am Ende, Höhe von Titelzeile und Zeitachse
 const SCHRIFT = '"Instrument Sans",system-ui,sans-serif';
 
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
@@ -31,19 +31,19 @@ function umbrich(ctx, teile, breite) {
   return teile.map(([t, f]) => { const br = ctx.measureText(t).width + (f ? 17 : 0); if (x > 16 && x + br > breite - 16) { x = 16; z++; } const r = [t, f, x, z]; x += br + 20; return r; });
 }
 
-// Zeitachse wie auf der Seite, aber alle Jahre in voller Farbe; Strich und Knöpfe zeigen den Zeitraum a bis c
+// Schmale Zeitachse: gezeigte Jahre in Farbe, alle übrigen grau, bis sie an der Reihe sind; die Zahl steht nur beim laufenden Jahr c
 function zeitachse(ctx, K, farben, y0, a, c, bunt) {
-  const n = K.Y1 - K.Y0 + 1, st = (K.b - 32) / (n - .14), bw = st * .86, u = y0 + 76, x = y => 16 + (y - K.Y0) * st, jedes = bw < 40 ? Math.ceil(36 / bw) : 1;
+  const n = K.Y1 - K.Y0 + 1, st = (K.b - 32) / n, bw = st * .7, u = y0 + 44, x = y => 16 + (y - K.Y0 + .15) * st, jedes = Math.ceil(44 / st), start = K.von === K.bis ? K.Y0 : K.von;
   const jahre = Array.from({ length: n }, (_, i) => { const z = [...K.jk.get(K.Y0 + i) || []].map((v, k) => K.kat.has(k) ? v : 0); return { y: K.Y0 + i, z, summe: z.reduce((p, q) => p + q, 0) }; });
-  const mass = 54 / Math.max(1, ...jahre.map(j => j.summe));
-  ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = `500 13px ${SCHRIFT}`;
+  const mass = 26 / Math.max(1, ...jahre.map(j => j.summe));
+  ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = `500 11px ${SCHRIFT}`;
   for (const { y, z, summe } of jahre) {
-    let yy = u; if (!bunt) { yy -= summe * mass; ctx.fillStyle = farben.ein; ctx.fillRect(x(y), yy, bw, u - yy); } else z.forEach((v, k) => { if (v) { yy -= v * mass; ctx.fillStyle = farben['k' + k]; ctx.fillRect(x(y), yy, bw, v * mass); } });
-    ctx.fillStyle = farben.leise; if (bw > 24 && summe) ctx.fillText(summe, x(y) + bw / 2, yy - 5);
-    if ((y - K.Y0) % jedes === 0) ctx.fillText(bw < 14 ? "'" + String(y).slice(2) : y, x(y) + bw / 2, u + 19);
+    const dran = y >= start && y <= c; let yy = u;
+    if (!bunt || !dran) { yy -= summe * mass; ctx.fillStyle = dran ? farben.ein : farben.land; ctx.fillRect(x(y), yy, bw, u - yy); } else z.forEach((v, k) => { if (v) { yy -= v * mass; ctx.fillStyle = farben['k' + k]; ctx.fillRect(x(y), yy, bw, v * mass); } });
+    ctx.fillStyle = farben.leise; if (y === c && summe) ctx.fillText(summe, x(y) + bw / 2, yy - 4);
+    if ((y - K.Y0) % jedes === 0) ctx.fillText(y, x(y) + bw / 2, u + 15);
   }
-  const x1 = x(a), x2 = x(c) + bw; ctx.fillStyle = farben.ink; ctx.fillRect(x1, u, x2 - x1, 3); ctx.strokeStyle = farben.bg; ctx.lineWidth = 2;
-  for (const p of [x1, x2]) { ctx.beginPath(); ctx.arc(p, u + 1.5, 6, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = farben.land; ctx.fillRect(16, u, K.b - 32, 1); ctx.fillStyle = farben.leise; ctx.fillRect(x(a), u, x(c) + bw - x(a), 2);
 }
 
 // Fläche mit längster Seite `lang`; bild(a, c) malt den Zeitraum a bis c darauf
