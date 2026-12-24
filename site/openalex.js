@@ -85,5 +85,5 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   const P = []; for (const p of paper.values()) { p.a.forEach(a => a[1] = a[1].map(i => nr[i]).filter(i => i >= 0)); if (p.y && p.a.some(a => a[1].length)) P.push(p); }
   if (!P.length) throw { text: 'OpenAlex found papers, but none of them names an institute that can be placed on the map.' };
   P.sort((x, y) => y.c - x.c); streue(S); const g = gruppiere(P);
-  return { quelle: 'OpenAlex', gesamt, geladen: paper.size, ende: paper.size < gesamt ? ende : '', S, A, P: P.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art };
+  return { quelle: 'OpenAlex', gesamt, geladen: paper.size, ende: paper.size < gesamt ? ende : '', S, A, P: P.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art, W: g.W };
 }

@@ -61,12 +61,14 @@ The loaded data stays in your browser and is shown at `?data=own`. **Show previe
 
 The filters and colours come from the loaded papers: the nine most useful keywords, and Other for the rest. Scopus exports use the author keywords, OpenAlex searches the keywords OpenAlex assigns. Similar keywords are merged, such as singular and plural or an abbreviation and its long form, and keywords that most of the papers share are left out. Each paper counts for one keyword. The ten applications are only used for the SMOS preview.
 
+**Edit filters**, next to the filters, changes them for the loaded papers. You can remove, rename and reorder filters, pick keywords from a list with their number of papers, and combine several words into one filter. Words are looked for in keywords and titles. A paper goes to the filter whose keyword it has, otherwise to the one with the longest match, and the higher filter wins a tie. There can be nine filters plus Other. They are stored in your browser with the papers, and are kept when you load the same file or search again. **Use automatic filters** brings the original ones back.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image, animation and line chart downloads), `stil.js` (settings for dots, names, lines and the base map) and `welt.json` (country outlines from Natural Earth) |
-| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, and the grouping by colour |
+| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js`, `filter.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, the grouping by keyword, and the **Edit filters** window |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
 | `site/tour.js` | The walkthrough that explains the controls step by step on the first visit |
