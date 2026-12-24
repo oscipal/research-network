@@ -130,7 +130,7 @@ export function oeffne(K) {
   const groesse = feld('Size', [[1920, '1920 px'], [3840, '3840 px']], 1920), gross = feld('Size', [[1280, '1280 px'], [1920, '1920 px']], 1280);
   const format = feld('Format', [['video', 'Video'], ['gif', 'GIF']], 'video'), modus = feld('Years', [['kum', 'Cumulative'], ['jahr', 'Year by year']], K.modus);
   const tempo = feld('Speed', [[.5, '0.5×'], [1, '1×'], [2, '2×'], [4, '4×']], K.tempo), grund = feld('Background', [['light', 'Light'], ['dark', 'Dark']], dunkel ? 'dark' : 'light');
-  const linien = feld('Lines', [['alle', 'Total'], ['einzeln', 'One per ' + K.ART]], 'alle'), farbe = feld('Colours', [['bunt', 'By ' + K.ART], ['ein', 'One colour']], K.bunt ? 'bunt' : 'ein');
+  const linien = feld('Lines', [['alle', 'Total'], ['einzeln', 'One per ' + K.ART]], 'alle'), farbe = feld('Colours', [['bunt', 'By ' + K.ART], ['ein', 'Neutral']], K.bunt ? 'bunt' : 'ein');
   // Auswahl für das Liniendiagramm, bedient wie die Filter der Seite: der erste Klick wählt allein aus, weitere kommen dazu
   const alleK = [...K.KAT.keys()].filter(k => K.KAT[k]), kat = new Set(K.kat); let linienFrei = true;
   const setze = f => { f(); if (!kat.size) alleK.forEach(k => kat.add(k)); if (linienFrei) linien.s.value = kat.size < alleK.length ? 'einzeln' : 'alle'; zeige(); };

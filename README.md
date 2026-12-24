@@ -1,6 +1,6 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application or in one colour. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, in a neutral colour, or coloured by application once you filter. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
 You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 

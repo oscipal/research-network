@@ -61,7 +61,7 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let von = Y0, bis = Y1, minP = 1, namen = true, bunt = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+let von = Y0, bis = Y1, minP = 1, namen = true, bunt = null, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
 const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
@@ -144,7 +144,8 @@ function beschrifte(nb) {
 }
 
 // ---------- Zoom
-const zoom = d3.zoom().on('zoom', e => { T = e.transform; const l = stufe(T.k); if (l !== L) { L = l; rechne(); } male(); });
+const zoom = d3.zoom().clickDistance(6).on(          // bis 6 px Wackeln bleibt ein Klick ein Klick
+  'zoom', e => { T = e.transform; const l = stufe(T.k); if (l !== L) { L = l; rechne(); } male(); });
 const sel = d3.select(cv).call(zoom).on('dblclick.zoom', null);
 const welt = () => { const k = Math.min(b / 1000, h / (HOCH[1] - HOCH[0])) * (b < 600 ? 1.5 : 1); return d3.zoomIdentity.translate(b / 2 - (b < 600 ? 480 : 500) * k, h / 2 - (HOCH[0] + HOCH[1]) / 2 * k).scale(k); };
 const flieg = (t, ms = 700) => (reduz || document.hidden ? sel : sel.transition().duration(ms)).call(zoom.transform, t);
@@ -169,7 +170,7 @@ function treffer(x, y) {
   let g = null, gd = 1e9; for (const o of N) { const d = Math.hypot(sx(o.c) - x, sy(o.c) - y); if (d < Math.max(o.r + 4, 12) && d - o.r < gd) { gd = d - o.r; g = o; } }
   if (g) return g; let best = null, bd = 1e9;
   for (const e of (!wahl ? E : wahl.typ === 'inst' ? WE : [])) {
-    const q = bogen(e); if (!sicht(q)) continue; const tol = Math.max(5, breite(e.n) / 2 + 2);
+    const q = bogen(e); if (!sicht(q)) continue; const tol = Math.max(wahl ? 3 : 5, breite(e.n) / 2 + (wahl ? 1 : 2));
     if (x < Math.min(q[0], q[2], q[4]) - tol || x > Math.max(q[0], q[2], q[4]) + tol || y < Math.min(q[1], q[3], q[5]) - tol || y > Math.max(q[1], q[3], q[5]) + tol) continue;
     let vx = q[0], vy = q[1];
     for (let i = 1; i <= 24; i++) { const t = i / 24, u = 1 - t, nx = u * u * q[0] + 2 * u * t * q[2] + t * t * q[4], ny = u * u * q[1] + 2 * u * t * q[3] + t * t * q[5], dx = nx - vx, dy = ny - vy, f = Math.max(0, Math.min(1, ((x - vx) * dx + (y - vy) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(vx + f * dx - x, vy + f * dy - y); if (d < tol && d - Math.sqrt(e.n) < bd) { bd = d - Math.sqrt(e.n); best = e; } vx = nx; vy = ny; }
@@ -184,11 +185,13 @@ cv.addEventListener('pointermove', ev => {
   const t = $('tip'); if (!n) { t.style.display = 'none'; return; }
   if (n.a) t.replaceChildren(el('b', { textContent: pl(n.n) + ' in common' }), nameC(n.a) + ' – ' + nameC(n.b));
   else t.replaceChildren(el('b', { textContent: nameC(n.c) }), n.g ? `${n.inst.size} institutes, ${pl(n.n)}, ${nf(n.intern)} of them with collaboration inside this cluster` : pl(n.n));
-  if (bunt && n.kz) [...n.kz.keys()].filter(k => n.kz[k]).sort((x, y) => n.kz[y] - n.kz[x]).slice(0, 4).forEach(k => t.append(el('div', { className: 'tk' }, punkt(k), `${KAT[k]}: ${n.kz[k]}`)));
+  if (n.kz) [...n.kz.keys()].filter(k => n.kz[k]).sort((x, y) => n.kz[y] - n.kz[x]).slice(0, 4).forEach(k => t.append(el('div', { className: 'tk' }, ...(bunt ? [punkt(k)] : []), `${KAT[k]}: ${n.kz[k]}`)));
   t.style.display = 'block'; t.style.left = Math.max(4, Math.min(b - t.offsetWidth - 4, ev.offsetX + 14)) + 'px'; t.style.top = (ev.offsetY + 18 + t.offsetHeight > h ? ev.offsetY - t.offsetHeight - 10 : ev.offsetY + 18) + 'px';
 });
 cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (hover) { hover = null; male(); } });
-cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); const c = n.c; if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] });
+cv.addEventListener('click', ev => { if (ev.detail > 1) return;          // zweiter Klick eines Doppelklicks
+  const n = treffer(ev.offsetX, ev.offsetY); if (!n || n.c && wahl?.typ === 'inst' && wahl.ids.length === n.inst.size && wahl.ids.every(i => n.inst.has(i))) return waehle(null); const c = n.c;          // leere Stelle oder derselbe Punkt: Auswahl aufheben
+  if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] });
   if (c && (sx(c) < 30 || sx(c) > b - 30)) sel.call(zoom.translateBy, ((sx(c) < 30 ? 60 : b - 60) - sx(c)) / T.k, 0); });          // die Leiste nimmt Platz weg: Punkt in Sicht halten
 cv.addEventListener('dblclick', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (n && n.g) rahmen([...n.inst]); else sel.transition().duration(300).call(zoom.scaleBy, 2, [ev.offsetX, ev.offsetY]); });
 
@@ -256,7 +259,9 @@ KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('
     if (!AN_K.size || KAT.every((t, i) => !t || AN_K.has(i))) KAT.forEach((_, i) => AN_K.add(i));          // die letzte abgewählt oder alle benannten an: wieder alle
     zeit(von, bis); }; });
 function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); }
-function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
+let gefiltert = null;
+function zeit(a, c) { const f = AN_K.size < KAT.length; if (f !== gefiltert) farbig(gefiltert = f);          // ohne Filter neutral, mit Filter bunt; der Knopf gilt, bis sich das ändert
+  von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
 const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let xb, balken = [], strichZ, knoepfe = [];
 function achsePos() {      // Regler und Helligkeit der Balken
@@ -286,10 +291,10 @@ ax.onpointerup = ax.onpointercancel = () => zieh = null;
 $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
 $('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
-function farbig(an) {          // Farben je Anwendung oder alles in einer Farbe; der Filter gilt in beiden Fällen
-  bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende(); male(); info(); achse();
+function farbig(an) {          // Farben je Anwendung oder alles in neutraler Farbe; der Filter gilt in beiden Fällen
+  bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende();
 }
-$('bunt').title = `Colour by ${ART} or use one colour`; $('bunt').setAttribute('aria-label', 'Colour by ' + ART); $('bunt').onclick = () => farbig(!bunt);
+$('bunt').title = `Colour by ${ART} or use a neutral colour`; $('bunt').setAttribute('aria-label', 'Colour by ' + ART); $('bunt').onclick = () => { farbig(!bunt); male(); info(); achse(); };
 const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
 const takt = () => 1500 / +$('tempo').value;          // Millisekunden pro Jahr
 function stopp() { clearTimeout(spiel); spiel = null; knopf(false); }
