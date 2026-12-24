@@ -6,11 +6,11 @@ import { teiler, filtere, gross, HOECHSTENS, LEER } from './netz.js';
 const farbwahl = (f, name, setze) => { const e = el('input', { type: 'color', value: hex(f), title: 'Change the colour', ariaLabel: `Colour of ${name}` }); e.oninput = () => setze(e.value); return e; };
 const eigene = l => l.some((f, k) => f !== VORGABE[k]) ? l : null;          // null: alles wie vorgegeben
 
-// Vorschau: feste Anwendungen, nur Farben
+// Vorschau: feste Filter, nur Farben
 export function faerbe(KAT, anzahl, frisch) {
   let farben = [...filterfarben.vorschau() || VORGABE]; const liste = el('div', { className: 'farben' });
   const zeichne = () => liste.replaceChildren(...KAT.map((t, k) => el('label', {}, farbwahl(farben[k], t, f => { farben[k] = f; }), el('span', { textContent: t }), el('b', { textContent: zahl(anzahl[k]) }))));
-  const dlg = dialog('Edit filters', [el('p', { textContent: 'Here you can change the colours. The applications of the SMOS papers are fixed; to choose your own filters, load your own papers.' }), liste,
+  const dlg = dialog('Edit filters', [el('p', { textContent: 'Here you can change the colours. The filters of the SMOS preview are fixed, because its keywords are not published. To choose your own filters, load your own papers.' }), liste,
     el('div', { className: 'knopfzeile' }, el('button', { type: 'button', textContent: 'Reset colours', onclick: () => { farben = [...VORGABE]; zeichne(); } }))], 'Apply', async () => { filterfarben.merke(eigene(farben)); frisch(); });
   dlg.classList.add('breit'); dlg.style.width = 'min(640px,calc(100vw - 24px))'; zeichne();
 }
