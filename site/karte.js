@@ -6,14 +6,15 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const nf = n => n.toLocaleString('en-GB'), pl = n => n === 1 ? '1 paper' : nf(n) + ' papers';
 let S, A, P, W;
 // ?data=local: vollständige Dateien aus dem eigenen Export neben index.html; sonst die reduzierten aus public/ (ohne Titel und Autoren)
+// ?data=none: leere Karte, wenn die Vorschau ausgeschaltet ist
 // ?data=own: Scopus-CSV oder OpenAlex-Suche des Besuchers, von quelle.js im Browser abgelegt
-const daten = new URLSearchParams(location.search).get('data'), Q = await import('./quelle.js').catch(e => console.error(e)), eigen = daten === 'own' && await Q?.gespeichert() || null;
+const daten = new URLSearchParams(location.search).get('data'), Q = await import('./quelle.js').catch(e => console.error(e)), eigen = daten === 'own' && await Q?.gespeichert() || null, leer = daten === 'none';
 const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
-try { const l = await Promise.all((eigen ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : l; }
+try { const l = await Promise.all((eigen || leer ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : leer ? [l[0], [], [], []] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
 const { stil, verbinde, kueste } = await import('./stil.js');
-const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.leiste(eigen);
+const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; Q?.leiste(eigen, leer); $('export').disabled = leer; $('leer').hidden = !leer;
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
 $('filter').setAttribute('aria-label', 'Filter by ' + ART);
@@ -29,7 +30,7 @@ P = P.map(([y, t, j, d, c, a, kat]) => {
     if (new Set([...wer.get(inst[i]), ...wer.get(inst[k])]).size > 1) paare.push([inst[i], inst[k]]);
   return { y, t, j, d, c, a, kat, inst, paare };
 });
-const jahre = d3.range(d3.min(P, p => p.y), d3.max(P, p => p.y) + 1), Y0 = jahre[0], Y1 = jahre.at(-1);
+const jahre = d3.range(d3.min(P, p => p.y) ?? 2000, (d3.max(P, p => p.y) ?? new Date().getFullYear()) + 1), Y0 = jahre[0], Y1 = jahre.at(-1);
 const gesamt = new Float64Array(S.length);
 P.forEach(p => p.inst.forEach(i => gesamt[i]++));
 
@@ -341,7 +342,7 @@ const legende = () => {
 };
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
-else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
+else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. Sites were set by hand or come from ROR, Wikidata and © OpenStreetMap contributors (ODbL). If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = gruppe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

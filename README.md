@@ -57,7 +57,7 @@ Institutes in your own papers are looked up in a worldwide list, by name for Sco
 
 ### After loading
 
-The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it.
+The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it. Clicking **Show preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
 
 If at least 40% of the titles are about SMOS topics, the papers are coloured by application as in the preview. Otherwise the colours show the most frequent topics, keywords or journals.
 
@@ -70,6 +70,7 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
 | `site/tour.js` | The overlay that explains the buttons on the first visit |
+| `site/icon.svg` | The symbol in the browser tab and next to the name |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
 | `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages, only when started by hand |
@@ -112,8 +113,11 @@ This writes three files to `site/`. Git ignores them, along with all CSV files:
 To update the public files from them, run:
 
 ```bash
+node genau.mjs
 python3 reduziert.py
 ```
+
+`genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL).
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
