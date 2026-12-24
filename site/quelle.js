@@ -1,4 +1,4 @@
-// Eigene Daten: Knöpfe über der Karte, Dialoge für Scopus-CSV und OpenAlex, Ablage im Browser.
+// Eigene Daten: Leiste über der Karte, Dialoge für Scopus-CSV und OpenAlex, Ablage im Browser.
 // Der fertige Datensatz liegt in IndexedDB, die Seite lädt ihn mit ?data=own. Ohne den Zusatz erscheint immer die SMOS-Karte.
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const zahl = n => n.toLocaleString('en-GB'), adresse = eigen => { const u = new URL(location.href); u.search = eigen ? '?data=own' : ''; u.hash = ''; return u.href; };
@@ -78,12 +78,11 @@ export function methode(d) {
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. Places: GeoNames (CC BY 4.0). ' : 'Institutes and their cities come from OpenAlex. '}If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
-// Knöpfe in die Leiste, der geladene Datensatz auf die Karte neben die Suche
-export function knoepfe(ziel, suche, d) {
-  if (d) {
-    const n = d.P.length, z = n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers` : `${zahl(n)} papers`;
-    const k = el('button', { className: 'aktiv', title: `${d.quelle}: ${d.name}\n${methode(d)}`, onclick: () => location.assign(adresse(false)) }, el('span', { textContent: d.name }), el('small', { textContent: z }), el('b', { textContent: '×' }));
-    k.setAttribute('aria-label', `${d.quelle}: ${d.name}, ${z}. Back to the SMOS map`); suche.after(k);
-  }
-  ziel.append(el('button', { textContent: 'Upload Scopus CSV', onclick: scopus }), el('button', { textContent: 'Search OpenAlex', onclick: openalex }));
+// Leiste oben: eigene Daten laden, zur SMOS-Karte zurück; bei eigenen Daten steht rechts, was die Karte zeigt
+export function leiste(d) {
+  const $ = i => document.getElementById(i); $('laden').onclick = scopus; $('suchen').onclick = openalex;
+  $('vorschau').setAttribute('aria-pressed', !d); $('vorschau').onclick = () => { if (d) location.assign(adresse(false)); };
+  if (!d) return;
+  const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers` : `${zahl(n)} papers` }));
+  $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
 }

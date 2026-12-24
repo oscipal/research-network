@@ -15,12 +15,12 @@ The network comes from a Scopus export made on 24 December 2026 and shows 1,409 
 
 ## Showing your own papers
 
-Two buttons at the top of the map replace the SMOS preview with other papers:
+Two buttons in the panel at the top replace the SMOS preview with other papers:
 
 - **Upload Scopus CSV** reads one or more Scopus exports in your browser. The files are not sent anywhere. In the export, tick authors, title, year, source title, citation count, DOI, affiliations and author keywords.
 - **Search OpenAlex** finds papers by words, years, type and language, and accepts any other filter in OpenAlex syntax. It loads up to 5,000 papers, the most cited first. OpenAlex allows only a few searches a day without a free API key.
 
-The loaded data stays in your browser and is shown at `?data=own`. The dark button with the × returns to the SMOS map, and the plain address always opens it.
+The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it.
 
 If at least 40% of the titles are about SMOS topics, the papers are coloured by application as in the preview. Otherwise the colours show the most frequent topics, keywords or journals.
 

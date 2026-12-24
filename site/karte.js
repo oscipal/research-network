@@ -12,7 +12,7 @@ const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
 try { const l = await Promise.all((eigen ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
-const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.knoepfe($('quelle'), $('suchbox'), eigen);
+const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.leiste(eigen);
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
 $('alleK').textContent = 'All ' + ARTEN; $('filter').setAttribute('aria-label', 'Filter by ' + ART);
