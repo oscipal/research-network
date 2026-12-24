@@ -1,7 +1,7 @@
 // Eigene Daten: Leiste über der Karte, Dialoge für Scopus-CSV und OpenAlex, Ablage im Browser.
-// Der fertige Datensatz liegt in IndexedDB, die Seite lädt ihn mit ?data=own. Ohne den Zusatz erscheint immer die SMOS-Karte.
+// Der fertige Datensatz liegt in IndexedDB, die Seite lädt ihn mit ?data=own. Ohne den Zusatz erscheint immer die SMOS-Karte, mit ?data=none bleibt die Karte leer.
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const zahl = n => n.toLocaleString('en-GB'), adresse = eigen => { const u = new URL(location.href); u.search = eigen ? '?data=own' : ''; u.hash = ''; return u.href; };
+const zahl = n => n.toLocaleString('en-GB'), adresse = daten => { const u = new URL(location.href); u.search = daten ? '?data=' + daten : ''; u.hash = ''; return u.href; };
 
 function ablage(modus, tu) {
   return new Promise((ok, ab) => {
@@ -14,7 +14,7 @@ const merke = { lies: k => { try { return JSON.parse(localStorage.getItem(k)); }
 
 async function zeige(d) {
   try { await ablage('readwrite', s => s.put(d, 'karte')); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
-  location.href === adresse(true) ? location.reload() : location.assign(adresse(true));
+  location.href === adresse('own') ? location.reload() : location.assign(adresse('own'));
 }
 
 // Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz
@@ -73,17 +73,18 @@ function openalex() {
   });
 }
 
-export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);
+export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);          // Vorschlag beim Herunterladen
 export function methode(d) {
   const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` It loaded ${zahl(d.geladen)} of them, the most cited first${d.ende ? ` (${d.ende})` : ''}.` : ''}`;
   const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Colours show the most frequent keywords; each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. ' : 'Institutes come from OpenAlex. '}${zahl(genau)} of the ${zahl(d.S.length)} institutes are placed near their real site, the others only in the right city. Sites: ROR, Wikidata and © OpenStreetMap contributors (ODbL). Cities: ${d.quelle === 'Scopus' ? 'GeoNames (CC BY 4.0)' : 'OpenAlex'}. If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
-// Leiste oben: eigene Daten laden, zur SMOS-Karte zurück; bei eigenen Daten steht rechts, was die Karte zeigt
-export function leiste(d) {
+// Leiste oben: eigene Daten laden, SMOS-Karte ein- und ausschalten (aus: zuletzt geladene eigene Daten, sonst leere Karte); bei eigenen Daten steht rechts, was die Karte zeigt
+export function leiste(d, leer) {
   const $ = i => document.getElementById(i); $('laden').onclick = scopus; $('suchen').onclick = openalex;
-  $('vorschau').setAttribute('aria-pressed', !d); $('vorschau').onclick = () => { if (d) location.assign(adresse(false)); };
+  const an = !d && !leer; $('vorschau').setAttribute('aria-pressed', an); $('vorschau').title = an ? 'Hide the SMOS map' : 'Show the SMOS map';
+  $('vorschau').onclick = async () => location.assign(adresse(an ? await gespeichert() ? 'own' : 'none' : ''));
   if (!d) return;
   const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }));
   $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
