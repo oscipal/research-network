@@ -9,7 +9,6 @@ const SCHRITTE = [
   ['#laden', 'Show your own papers', 'Upload a CSV file exported from Scopus. It is read in your browser and not sent anywhere.'],
   ['#suchen', 'Search OpenAlex', 'Find papers by words, years and more, and show them on the map. You don’t need an account.'],
   ['#export', 'Download', 'Save the map as an image or animation, or the papers per year as a chart.'],
-  ['#vorschau', 'Show preview', 'Show or hide the SMOS example.'],
   ['#filter', 'Filter', 'Choose one or more colours to show only those papers. The numbers are papers.'],
   ['#filter-knopf', 'Edit filters', 'Change the colours. For your own papers, you can also choose the filters, from their keywords or your own words.'],
   ['#suche', 'Find an institute', 'Type a name to find an institute on the map.'],
@@ -20,6 +19,7 @@ const SCHRITTE = [
   ['#achse', 'Years', 'Drag across the years to choose a period.'],
   ['#play,#tempo,#modus', 'Play the years', 'Watch the map change over time. Choose the speed, and whether the years add up or show one at a time.'],
   ['#leg-punkte,#leg-linien', 'Dots and lines', 'Click the legend to change the size and style of the dots and lines.'],
+  ['#vorschau', 'Preview', 'Show or hide the SMOS example.'],
   ['#tour-knopf,#info-knopf', 'Help', 'Start this walkthrough again, or read how to export from Scopus and search OpenAlex.']
 ];
 

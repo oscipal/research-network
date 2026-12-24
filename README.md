@@ -57,7 +57,7 @@ Institutes in your own papers are looked up in a worldwide list, by name for Sco
 
 ### After loading
 
-The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it. Clicking **Show preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
+The loaded data stays in your browser and is shown at `?data=own`. **Preview** returns to the SMOS map, and the plain address always opens it. Clicking **Preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
 
 The filters and colours come from the loaded papers: the nine most useful keywords, and Other for the rest. Scopus exports use the author keywords, OpenAlex searches the keywords OpenAlex assigns. Similar keywords are merged, such as singular and plural or an abbreviation and its long form, and keywords that most of the papers share, such as the search topic, or that say little about the content, such as "remote sensing" and names of instruments and satellites, are left out. Each paper counts for one keyword; if several fit, the more specific one, which fewer papers have, gets it. The SMOS preview uses the same rules, plus two filters for small topics (VTEC and solar flux).
 
