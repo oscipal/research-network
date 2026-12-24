@@ -1,60 +1,48 @@
-// Gemeinsames für eigene Daten: Einteilung der Paper in so viele Farbgruppen wie Anwendungen, Streuung von Instituten am selben Ort.
+// Gemeinsames für eigene Daten: Einteilung der Paper nach ihren Stichwörtern, Streuung von Instituten am selben Ort.
 
-// Anwendung nach Stichwörtern im Titel, dieselben Regeln wie pipeline/klass.py
-const MEEREIS = /sea[- ]?ice|ice thickness|thin ice|arctic ice|ice concentration|ice (edge|cover|extent|drift|age|volume|draft)|polynya|lead fraction|ice-ocean|icepack|pack ice|\bmarginal ice|pan-arctic ice|ice development|level ice|fast ice|cryosat|ice-covered (sea|ocean)|sit\b|iceberg|\bseasonal ice|first-year ice/;
-const SCHNEE = /freez|froz|thaw|permafrost|snow|ice sheet|antarctic(a)? (plateau|ice)|dome.?c\b|greenland|firn|ice shel|glaci|subglacial|geothermal heat|\bice temperature|ice stream|lake ice|east antarctic|antarctic|concordia|tundra|melt/;
-const OZEAN = /salin|\bsss\b|ocean|\bsea\b|sea surface|seawater|marine|plume|\bwinds?\b|hurricane|cyclone|typhoon|storm|mediterran.*(sea|eddy|water)|gulf|eddies|eddy|upwelling|atlantic|pacific|barrier layer|coastal|foam|rossby|el ni[nñ]o|la ni[nñ]a|aquarius(?!.*soil)|carbon dioxide|\bco2\b|alkalinity|phytoplankton|chlorophyll|argo\b|salty|ocean currents?|surface currents?|\bestuar|river discharge|amazon river|density-compens|water mass|freshwater|fresh(er|ening) /;
-const WASSER = /drought|flood|runoff|streamflow|discharge|\brain|precipitation|irrigat|crop|yield|agricult|evapotransp|evaporation|hydrolog|water (balance|storage|cycle|resource|budget)|groundwater|landslide|locust|\bfire|wildfire|basin|watershed|catchment|root.?zone|heat ?wave|dust|weather|forecast|land surface model|\bnwp\b|wetland|inundation|food|pest/;
-const PFLANZEN = /vegetation|\bvod\b|optical depth|biomass|forest|canopy|canopies|\blai\b|leaf|phenolog|carbon|tree|grass(land)?s?\b|litter|photosynth|gross primary|plant|ndvi|savanna|woody|shrub/;
-const GERAET = /calibrat|interferomet|\brfi\b|radio.?frequency interference|interference|antenna|aperture|image reconstruction|reconstruction|\bmiras\b|receiver|instrument|sun\b|solar|galactic|galaxy|faraday|ionospher|polarimet|correlat(or|ion)|radiometer|visibilit|mission|synthesis|payload|array|bias mitigation|noise|super-?resolution|spatial resolution|stability|validation of brightness|brightness temperature|l1c|angular|demonstrat|satellite|imaging|gnss|reflectom|radiometry|electron content/;
-export const ANWENDUNGEN = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
-export function anwendung(titel) {
-  let t = titel.normalize('NFKD').toLowerCase().replace(/[‐–‑]/g, '-');
-  t = t.replace(/soil moisture (and|&) ocean salinity|soil moisture ocean salinity|ocean salinity and soil moisture/g, 'smos').replace(/soil moisture active[ /,-]*(and )?passive/g, 'smap').replace(/nonfrozen|non-frozen/g, '');
-  const h = r => r.test(t);
-  if (h(/\bvtec\b|\btec\b|electron content|ionospher|plasmaspher|faraday rotation/) && !h(/ice.?sheet/)) return 7;
-  if (h(/solar.{0,12}(flux|radio|burst|flare|activity|observation|radiation.{0,12}seen)|space weather|\bsun\b(?!-induced)|sun-?glint|f10\.7/)) return 8;
-  if (h(/electroacoustic|light-emitting|ontology-based/)) return 9;
-  if (h(/soil salin|salini[sz]ation|saline soil/) && !h(/sea surface/)) return 0;
-  if (h(/vegetation/) && h(/aquarius/)) return 4;
-  if (h(/salin(?!e (lake|soil))|\bsss\b/) && !h(/soil salin|salinization/)) return h(/sea ice/) && !h(/sea surface salin/) ? 2 : 1;
-  if (h(MEEREIS)) return 2;
-  if (h(SCHNEE)) return 3;
-  if (h(/soil.{0,3}moisture|soil water|soil wetness|\bssm\b/)) {          // Bodenfeuchte als Mittel zum Zweck zählt zur Anwendung
-    if (h(/drought|flood|runoff|streamflow|rainfall (estim|correct|product|accum)|precipitation|irrigat|crop|yield|agricultur|evapotransp|landslide|locust|\bfires?\b|wildfire|hydrolog|groundwater|water balance|forecast|discharge|heat ?wave|dust/)) return 5;
-    if (h(/(vod\b|vegetation optical depth|biomass|carbon)/) && !h(/^(soil moisture|smos soil)/)) return 4;
-    return h(/radio.?frequency interference|\brfi\b/) ? 6 : 0;
-  }
-  if (h(OZEAN) && !h(/windsat|wind farm|window/)) return 1;
-  if (h(PFLANZEN) && !h(/emissivity|emission|roughness|irrig|crop|drought|burn/)) return 4;
-  if (h(WASSER) && !h(/reconstruction|interferom/) && !(h(/brightness/) && !h(/drought|flood|hydrolog|runoff|river|groundwater|streamflow/))) return 5;
-  if (h(/calibrat|interferomet|\brfi\b|interference|antenna|aperture|reconstruction|\bmiras\b|receiver|visibilit|faraday|ionospher|galactic|\barray/)) return 6;
-  if (h(/moisture|\bssm\b|soils?\b|smap(?!.*salin)|roughness|dielectric|emissivity|emission|\blmeb\b|l-meb|land surface/)) return 0;
-  if (h(PFLANZEN)) return 4;
-  if (h(GERAET) || h(/apodi[sz]ation|\brfis?\b|\bl1a\b|level 1c|fibre-optic|flat target|quantum|resolution|15-km|trihex|operations|errors? at/)) return 6;
-  if (h(/aquifer|river/)) return 5;
-  return h(/downscal|assimilat|heterogeneity|land parameter|elbara|topograph|passes over|geos-5|cosmos/) ? 0 : 9;
-}
+const FUELL = new Set('a an and at by for from in of on the to using with satellite satellites mission data product products analysis study'.split(' '));
+const stamm = w => { w = w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && /[^sui]s$/.test(w) ? w.slice(0, -1) : w; return w.replace(/^(.{4,}?)(ing|or)$/, '$1'); };
+const worte = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+// Gleicher Schlüssel = gleiches Stichwort: ohne Mehrzahl, Bindestriche, Reihenfolge und Füllwörter wie "satellite"
+const schluessel = s => { const w = worte(s), k = w.filter(x => !FUELL.has(x)); return [...new Set((k.length ? k : w).map(stamm))].sort().join(' '); };
+const HOECHSTENS = 9;          // Gruppen neben Other, so viele Farben hat die Karte
 
-const FACH = /\bsmos\b|\bsmap\b|soil.{0,3}moisture|salinity|sea[- ]?ice|brightness temperature|radiomet|\bl-band\b/i;
-// paper: [{ t: Titel, themen: [...], worte: [...], j: Zeitschrift }], themen aus OpenAlex, worte = Stichwörter.
-// Liefert Gruppennamen (null = leer, die letzte ist Other), Art und je Paper die Gruppe.
+// paper: [{ t: Titel, worte: [Stichwörter], j: Zeitschrift }]. Liefert Gruppennamen (null = leer, die letzte ist Other), Art und je Paper die Gruppe.
 export function gruppiere(paper) {
-  // Passt der Datensatz zum Fachgebiet der SMOS-Karte, gelten deren Anwendungen, sonst die häufigsten Themen
-  if (paper.filter(p => FACH.test(p.t)).length >= .4 * paper.length) return { art: 'application', namen: ANWENDUNGEN, kat: paper.map(p => anwendung(p.t)) };
-  const klein = s => s.trim().toLowerCase(), zaehle = l => { const z = new Map(); l.forEach(ts => new Set(ts.map(klein)).forEach(t => t && z.set(t, (z.get(t) || 0) + 1))); return z; };
-  const REST = ANWENDUNGEN.length - 1, haeufigstes = l => Math.max(0, ...zaehle(l).values());
-  let themen = paper.map(p => p.themen), art = 'topic';
-  if (!haeufigstes(themen) || haeufigstes(themen) > .5 * paper.length) { themen = paper.map(p => p.worte); art = 'keyword'; }          // eine enge Suche hat nur ein Thema
-  if (themen.filter(t => t.length).length < .4 * paper.length) { themen = paper.map(p => p.j ? [p.j] : []); art = 'journal'; }
-  if (art === 'keyword') { const z = zaehle(themen); themen = themen.map(ts => ts.filter(t => z.get(klein(t)) <= .5 * paper.length)); }          // ein Stichwort fast aller Paper trennt nichts
-  const kat = new Array(paper.length).fill(REST), namen = new Array(REST + 1).fill(null);
-  for (let k = 0; k < REST; k++) {          // jeweils das häufigste Thema unter den noch nicht eingeteilten Papern
-    const z = zaehle(themen.filter((_, i) => kat[i] === REST)); let best = null; for (const [t, n] of z) if (!best || n > best[1]) best = [t, n]; if (!best) break;
-    themen.forEach((ts, i) => { if (kat[i] !== REST) return; const t = ts.find(t => klein(t) === best[0]); if (t) { kat[i] = k; namen[k] ??= t.trim(); } });
-    namen[k] = namen[k][0].toUpperCase() + namen[k].slice(1);
+  const memo = new Map(), key = t => { if (!memo.has(t)) memo.set(t, schluessel(t)); return memo.get(t); };
+  const formen = new Map(), zaehle = t => { const k = key(t); if (!formen.has(k)) formen.set(k, new Map()); const f = formen.get(k); f.set(t, (f.get(t) || 0) + 1); };
+  const mitWorten = paper.filter(p => p.worte.length).length >= .4 * paper.length, summe = k => { let n = 0; for (const v of formen.get(k)?.values() || []) n += v; return n; };
+  if (mitWorten) paper.forEach(p => p.worte.forEach(zaehle));
+
+  // Abkürzungen zur Langform: "Soil Moisture and Ocean Salinity (SMOS)" oder passende Anfangsbuchstaben
+  const lang = new Map(), kurz = new Map();
+  for (const [k, f] of formen) for (const t of f.keys()) {
+    const m = t.match(/^(.{6,}?)\s*\(([^()\s]{2,10})\)$/); if (m) { const l = key(m[1]); lang.set(k, l); if (/[A-Z].*[A-Z]/.test(m[2])) lang.set(key(m[2]), l); if (!formen.has(l)) formen.set(l, new Map()); }
+    const a = worte(t).filter(w => !/^(and|of|the|for|in)$/.test(w)); if (a.length > 2) { const s = a.map(w => w[0]).join(''), n = summe(k); if (!(kurz.get(s)?.[1] >= n)) kurz.set(s, [k, n]); }
   }
-  if (kat.includes(REST)) namen[REST] = 'Other';
+  for (const [k, f] of formen) for (const t of f.keys()) if (/^[A-Z]{3,8}s?$/.test(t) && !lang.has(k)) { const l = kurz.get(t.replace(/s$/, '').toLowerCase()); if (l && l[0] !== k) lang.set(k, l[0]); }
+  const ziel = k => { for (let n = 0; n < 4 && lang.has(k) && lang.get(k) !== k; n++) k = lang.get(k); return k; };
+  const alle = new Map(); for (const [k, f] of formen) { const z = ziel(k); if (!alle.has(z)) alle.set(z, new Map()); const m = alle.get(z); for (const [t, n] of f) m.set(t, (m.get(t) || 0) + n); }
+
+  let art = 'keyword', themen = paper.map(p => [...new Set(p.worte.map(t => ziel(key(t))))].filter(Boolean)), n = new Map();
+  const titel = paper.map(p => new Set(worte(p.t).map(stamm))), imTitel = (ws, i) => ws.every(x => titel[i].has(x));
+  if (mitWorten) {          // ein Stichwort, das die meisten Paper haben oder im Titel nennen, trennt nichts, etwa der Suchbegriff selbst
+    themen.forEach(ts => ts.forEach(t => n.set(t, (n.get(t) || 0) + 1)));
+    const zuViel = new Set([...n].filter(([, z]) => z > .1 * paper.length).map(([t]) => t).filter(t => { const ws = t.split(' '); return n.get(t) > .5 * paper.length || themen.filter((ts, i) => ts.includes(t) || imTitel(ws, i)).length > .65 * paper.length; }));
+    themen = themen.map(ts => ts.filter(t => !zuViel.has(t)));
+  }
+  if (!mitWorten || !themen.some(t => t.length)) { art = 'journal'; themen = paper.map(p => p.j ? [p.j] : []); }
+
+  const kat = new Array(paper.length).fill(HOECHSTENS), namen = new Array(HOECHSTENS + 1).fill(null), gruppen = [];
+  for (let k = 0; k < HOECHSTENS; k++) {          // jeweils das häufigste Stichwort unter den noch nicht eingeteilten Papern
+    const z = new Map(); themen.forEach((ts, i) => { if (kat[i] === HOECHSTENS) ts.forEach(t => z.set(t, (z.get(t) || 0) + 1)); });
+    let best = null; for (const e of z) if (!best || e[1] > best[1]) best = e; if (!best) break;
+    themen.forEach((ts, i) => { if (kat[i] === HOECHSTENS && ts.includes(best[0])) kat[i] = k; });
+    const name = art === 'journal' ? best[0] : [...alle.get(best[0])].reduce((x, y) => y[1] > x[1] ? y : x)[0].trim(); namen[k] = name[0].toUpperCase() + name.slice(1); gruppen.push(best[0].split(' '));
+  }
+  // Übrige Paper nach dem Titel, wenn er alle Wörter einer Gruppe enthält; die genaueste gewinnt
+  if (art === 'keyword') paper.forEach((p, i) => { if (kat[i] !== HOECHSTENS) return; let g = -1; gruppen.forEach((ws, k) => { if (imTitel(ws, i) && (g < 0 || ws.length > gruppen[g].length)) g = k; }); if (g >= 0) kat[i] = g; });
+  if (kat.includes(HOECHSTENS)) namen[HOECHSTENS] = 'Other';
   return { art, namen, kat };
 }
 

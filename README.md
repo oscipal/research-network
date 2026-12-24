@@ -29,11 +29,11 @@ You need access to Scopus, for example through your university.
    |---|---|
    | Citation information | Author(s), Document title, Year, EID, Source title, Citation count, DOI |
    | Bibliographical information | **Affiliations** |
-   | Abstract & keywords | Author keywords |
+   | Abstract & keywords | **Author keywords** |
 
 4. On the website, click **Upload Scopus CSV** and choose the file. If you exported in several parts, choose all the files at once. Papers that are in more than one file count once.
 
-The map cannot work without the affiliations, and they are not always ticked at first. RIS and BibTeX files do not work. Do not save the CSV again in Excel, which can damage it. The file is read in your browser and is not sent anywhere.
+Affiliations and author keywords are not always ticked at first. The map cannot work without the affiliations. The colour filters are built from the author keywords; without them, they show journals instead. RIS and BibTeX files do not work. Do not save the CSV again in Excel, which can damage it. The file is read in your browser and is not sent anywhere.
 
 ### From OpenAlex
 
@@ -59,7 +59,7 @@ Institutes in your own papers are looked up in a worldwide list, by name for Sco
 
 The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it. Clicking **Show preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
 
-If at least 40% of the titles are about SMOS topics, the papers are coloured by application as in the preview. Otherwise the colours show the most frequent topics, keywords or journals.
+The filters and colours come from the loaded papers: the nine most useful keywords, and Other for the rest. Scopus exports use the author keywords, OpenAlex searches the keywords OpenAlex assigns. Similar keywords are merged, such as singular and plural or an abbreviation and its long form, and keywords that most of the papers share are left out. Each paper counts for one keyword. The ten applications are only used for the SMOS preview.
 
 ## Repository layout
 
@@ -121,7 +121,7 @@ python3 reduziert.py
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
-The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables. Changes to `klass.py` also have to be made in `site/netz.js`.
+The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables.
 
 **The pipeline is tuned to one export**, made on 24 December 2026. `data.py` merges some institutes by name (the `AL` table) and stops with an `AssertionError` if any of them is missing. For a different export, edit that table first.
 

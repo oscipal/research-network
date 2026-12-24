@@ -40,7 +40,7 @@ function dialog(titel, felder, knopf, arbeite) {
 function scopus() {
   const datei = el('input', { type: 'file', accept: '.csv,text/csv', multiple: true, required: true });
   dialog('Upload Scopus CSV', [
-    el('p', { textContent: 'In Scopus, select your papers and choose Export, then CSV. Tick these fields: authors, title, year, source title, citation count, DOI, affiliations and author keywords.' }),
+    el('p', { textContent: 'In Scopus, select your papers and choose Export, then CSV. Tick these fields: authors, title, year, source title, citation count, DOI, affiliations and author keywords. The colour filters are built from the author keywords.' }),
     el('label', {}, 'CSV file', datei), el('p', { textContent: 'The file is read in your browser and is not sent anywhere.' })
   ], 'Show on map', async (signal, melde) => {
     const dateien = [...datei.files], d = await (await import('./scopus.js')).lies(dateien, melde);
@@ -76,7 +76,7 @@ function openalex() {
 export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);          // Vorschlag beim Herunterladen
 export function methode(d) {
   const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` It loaded ${zahl(d.geladen)} of them, the most cited first${d.ende ? ` (${d.ende})` : ''}.` : ''}`;
-  const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Colours show the most frequent keywords; each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
+  const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Filters and colours come from the most frequent keywords of these papers. Similar keywords are merged, and each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. ' : 'Institutes come from OpenAlex. '}${zahl(genau)} of the ${zahl(d.S.length)} institutes are placed near their real site, the others only in the right city. Sites: ROR, Wikidata and © OpenStreetMap contributors (ODbL). Cities: ${d.quelle === 'Scopus' ? 'GeoNames (CC BY 4.0)' : 'OpenAlex'}. If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
