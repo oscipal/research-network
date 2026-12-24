@@ -113,8 +113,11 @@ This writes three files to `site/`. Git ignores them, along with all CSV files:
 To update the public files from them, run:
 
 ```bash
+node genau.mjs
 python3 reduziert.py
 ```
+
+`genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL).
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
