@@ -1,9 +1,7 @@
 name: Publish website
 
+# Runs only when started by hand: Actions > Publish website > Run workflow
 on:
-  push:
-    branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
