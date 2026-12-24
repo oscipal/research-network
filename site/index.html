@@ -4,7 +4,8 @@
 <meta name="claude:search" content="Interactive world map of the institutes behind SMOS papers from a Scopus export. Dots are institutes, coloured by application, and lines are joint papers, thicker for more papers. Zooming out groups nearby institutes; a timeline filters or plays the years, and buttons filter by application. Also: collaboration network, co-author map, bibliometric map.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1514);--land:light-dark(#e4e5e1,#263230);--grenze:light-dark(#fff,#0e1514);--ink:light-dark(#141a19,#eef2f0);--leise:light-dark(#5b6563,#a3b0ad);--rand:light-dark(#d3d7d4,#33413e);--linie:light-dark(#5f6c69,#93a29e);--k0:light-dark(#823d0f,#ab5c08);--k1:light-dark(#1979fc,#2f62f4);--k2:light-dark(#32cbdb,#0fd0ff);--k3:light-dark(#7b01b2,#ab86cb);--k4:light-dark(#428f00,#5ea66d);--k5:light-dark(#e6a929,#eeb218);--k6:light-dark(#e74693,#cd0086);--k7:light-dark(#113366,#dfe8ff);--k8:light-dark(#ccdd00,#d4f000);--k9:light-dark(#8b9391,#7f8a87)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1514);--land:light-dark(#e4e5e1,#263230);--grenze:light-dark(#fff,#0e1514);--ink:light-dark(#141a19,#eef2f0);--leise:light-dark(#5b6563,#a3b0ad);--rand:light-dark(#d3d7d4,#33413e);--linie:light-dark(#5f6c69,#93a29e);--k0:light-dark(#823d0f,#ab5c08);--k1:light-dark(#1979fc,#2f62f4);--k2:light-dark(#32cbdb,#0fd0ff);--k3:light-dark(#7b01b2,#ab86cb);--k4:light-dark(#428f00,#5ea66d);--k5:light-dark(#e6a929,#eeb218);--k6:light-dark(#e74693,#cd0086);--k7:light-dark(#113366,#dfe8ff);--k8:light-dark(#ccdd00,#d4f000);--k9:light-dark(#8b9391,#7f8a87);--ein:light-dark(#1f62c9,#6ea3ff)}
+#app.einfarbig{--k0:var(--ein);--k1:var(--ein);--k2:var(--ein);--k3:var(--ein);--k4:var(--ein);--k5:var(--ein);--k6:var(--ein);--k7:var(--ein);--k8:var(--ein);--k9:var(--ein)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -18,6 +19,7 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 #oben{grid-area:oben}#aktionen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:color-mix(in srgb,var(--land) 55%,var(--bg));border-bottom:1px solid var(--rand)}#aktionen button{font-size:14px;font-weight:600}
 #vorschau[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#stand{margin:0 0 0 auto;font-size:14px;color:var(--leise);display:flex;gap:8px}#stand[hidden]{display:none}#stand b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}#stand span{white-space:nowrap}
 #export{display:flex;gap:7px;align-items:center}#export svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#info-knopf{margin-left:auto;width:40px;padding:0;display:grid;place-items:center}#stand:not([hidden])+#info-knopf{margin-left:0}#info-knopf svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#impressum{width:min(620px,calc(100vw - 24px));padding-bottom:0}#impressum address{font-style:normal}#impressum :is(address,li){font-size:15px;line-height:1.45}#impressum :is(ol,ul){margin:6px 0;padding-left:22px}#impressum li{margin:4px 0}#impressum code{font-size:13px;overflow-wrap:anywhere}#impressum h3{margin-top:18px}#impressum .fuss{position:sticky;bottom:0;margin:0;padding:12px 0 18px;background:var(--bg)}
 #filter{padding:8px 12px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
 #filter button{--f:var(--k9);display:flex;gap:8px;align-items:center;min-height:40px;padding:4px 9px;font-size:13px;line-height:1.15;text-align:left;border-color:transparent;background:color-mix(in srgb,var(--f) 13%,var(--bg))}
 @media(max-width:1500px){#filter{grid-template-columns:repeat(5,minmax(0,1fr))}#filter button{min-height:32px;padding-block:2px}}
@@ -32,7 +34,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #lade{position:absolute;inset:0;display:grid;place-items:center;color:var(--leise)}
 #zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
 #kopf{position:absolute;left:12px;top:12px;display:flex;gap:6px;pointer-events:none}#kopf>*{pointer-events:auto}
-#zoom button{width:44px;height:44px;padding:0;font-size:20px}#zoom button{display:grid;place-items:center}#zoom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#namen[aria-pressed=true] .aus{display:none}#namen[aria-pressed=false]{color:var(--leise)}
+#zoom button{width:44px;height:44px;padding:0;font-size:20px}#zoom button{display:grid;place-items:center}#zoom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#zoom [aria-pressed=true] .aus{display:none}#namen[aria-pressed=false],#bunt[aria-pressed=false]{color:var(--leise)}
 #unten{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
 #leg{font-size:13px;color:var(--leise);display:flex;flex-wrap:wrap;gap:2px 18px}
 #leg div{display:flex;gap:8px;align-items:center}#leg svg{flex:none}
@@ -68,16 +70,18 @@ details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer
 #exp .art,#exp .felder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#exp .felder{gap:10px 12px;margin-top:12px}
 #exp .art{grid-template-columns:repeat(3,1fr)}#exp .art button{padding:0 4px}#exp .art [aria-pressed=true],#exp .los{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 #exp .felder label{font-size:14px;color:var(--leise)}#exp .felder select{display:block;width:100%;margin-top:3px;color:var(--ink)}#exp [hidden]{display:none!important}
+@media(min-width:561px){#exp.linie .felder{grid-template-columns:repeat(3,1fr)}}
+#exp .auswahl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#exp .auswahl button{display:flex;gap:8px;align-items:center;min-height:32px;padding:2px 9px;font-size:13px;line-height:1.15;text-align:left}#exp .auswahl button[aria-pressed=true]{border-color:var(--leise)}#exp .auswahl button[aria-pressed=false]{color:var(--leise)}#exp .auswahl button[aria-pressed=false] .pkt{opacity:.35}#exp .auswahl .alle{grid-column:1/-1;justify-content:center;font-weight:600}
 #exp .haken{display:flex;gap:8px;align-items:center;min-height:32px}#exp .haken input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--ink)}
 #exp p{margin:8px 0;font-size:14px;color:var(--leise)}#exp progress{width:100%;accent-color:var(--ink)}#exp .fuss{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:-18px;margin:0 0 -18px;padding:12px 0 18px;background:var(--bg)}#exp button:disabled{opacity:.5;cursor:default}
-@media(max-width:860px){html,body{height:auto}#app,#app.ohneSeite{height:auto;grid-template:auto 64svh auto auto/minmax(0,1fr);grid-template-areas:"oben" "karte" "zeit" "seite"}#filter{grid-auto-flow:column;grid-auto-columns:138px;overflow-x:auto;scrollbar-width:none}#suchbox{width:190px}#kopf{flex-wrap:wrap;right:62px}#details{display:none!important}#app.ohneSeite aside{display:block}#aktionen{display:grid;grid-template-columns:1fr 1fr}#export{justify-content:center}#stand{grid-column:1/-1;margin:0}#filter{grid-template-columns:none}aside{border:0;border-top:1px solid var(--rand);overflow:visible}}
+@media(max-width:860px){html,body{height:auto}#app,#app.ohneSeite{height:auto;grid-template:auto 64svh auto auto/minmax(0,1fr);grid-template-areas:"oben" "karte" "zeit" "seite"}#filter{grid-auto-flow:column;grid-auto-columns:138px;overflow-x:auto;scrollbar-width:none}#suchbox{width:190px}#kopf{flex-wrap:wrap;right:62px}#details{display:none!important}#app.ohneSeite aside{display:block}#aktionen{display:grid;grid-template-columns:1fr 1fr auto}#aktionen button{padding:0 8px}#export{justify-content:center}#stand{grid-column:1/-1;margin:0}#info-knopf{grid-area:1/3}#filter{grid-template-columns:none}aside{border:0;border-top:1px solid var(--rand);overflow:visible}}
 </style></head><body>
 <div id="app" class="ohneSeite">
-<div id="oben"><div id="aktionen" role="group" aria-label="Data and download"><button id="laden">Upload Scopus CSV</button><button id="suchen">Search OpenAlex</button><button id="export" title="Download the map or the papers per year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></svg>Download</button><button id="vorschau" title="Show the SMOS map">Show preview</button><p id="stand" hidden></p></div>
+<div id="oben"><div id="aktionen" role="group" aria-label="Data and download"><button id="laden">Upload Scopus CSV</button><button id="suchen">Search OpenAlex</button><button id="export" title="Download the map or the papers per year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></svg>Download</button><button id="vorschau" title="Show the SMOS map">Show preview</button><p id="stand" hidden></p><button id="info-knopf" aria-label="Help and imprint" title="Help and imprint" aria-haspopup="dialog" onclick="document.getElementById('impressum').showModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg></button></div>
 <nav id="filter" aria-label="Filter by application"></nav></div>
 <div id="karte"><canvas id="c" aria-label="World map of institutes and their joint papers"></canvas><div id="lade">Loading map …</div>
 <div id="kopf"><div id="suchbox"><input id="suche" type="search" placeholder="Search institute or author" aria-label="Search institute or author" autocomplete="off"><div id="treffer"></div></div><button id="alleK" hidden>All applications</button></div>
-<div id="zoom"><button id="details" aria-pressed="false" aria-label="Lists and details" title="Show or hide lists and details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="ganz" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10 20.5 3.5M14.5 3.5h6v6M10 14 3.5 20.5M9.5 20.5h-6v-6"/></svg></button><button id="namen" aria-pressed="true" aria-label="Institute names" title="Show or hide institute names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6.2L12.8 21 21 12.8 11.2 3H5a2 2 0 0 0-2 2z"/><circle cx="7.6" cy="7.6" r="1.2"/><path class="aus" d="M3 21 21 3"/></svg></button></div>
+<div id="zoom"><button id="details" aria-pressed="false" aria-label="Lists and details" title="Show or hide lists and details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="ganz" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10 20.5 3.5M14.5 3.5h6v6M10 14 3.5 20.5M9.5 20.5h-6v-6"/></svg></button><button id="namen" aria-pressed="true" aria-label="Institute names" title="Show or hide institute names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6.2L12.8 21 21 12.8 11.2 3H5a2 2 0 0 0-2 2z"/><circle cx="7.6" cy="7.6" r="1.2"/><path class="aus" d="M3 21 21 3"/></svg></button><button id="bunt" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 12V4M12 12l6.9 4M12 12l-6.9 4"/><path class="aus" d="M3 21 21 3"/></svg></button></div>
 <div id="tip"></div></div>
 <section id="zeit" aria-label="Timeline"><svg id="achse" role="img" aria-label="Papers per year, drag to choose a period"></svg>
 <div id="unten"><div id="regler"><button id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="an" d="M7 4.5v15l12.5-7.5z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
@@ -88,6 +92,29 @@ details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer
 <aside><div id="info"></div>
 <details id="methode"><summary>Data and method</summary><p id="meth"></p></details></aside>
 </div>
+<dialog id="impressum" class="dlg" aria-labelledby="impressum-titel" onkeydown="event.stopPropagation()">
+<h2 id="impressum-titel">Help and imprint</h2>
+<h3>Imprint</h3>
+<address>[Name]<br>[Place]<br>[Contact]</address>
+<p>Source code: <a href="https://github.com/oscipal/research-network" target="_blank" rel="noopener">github.com/oscipal/research-network</a></p>
+<h3>Show your own Scopus export</h3>
+<ol>
+<li>Search in Scopus, select the papers you want, and choose <b>Export</b>, then <b>CSV</b>. Scopus asks you to sign in.</li>
+<li>Tick these fields:
+<ul><li>Citation information: <b>Author(s)</b>, <b>Document title</b>, <b>Year</b>, <b>EID</b>, <b>Source title</b>, <b>Citation count</b>, <b>DOI</b></li><li>Bibliographical information: <b>Affiliations</b></li><li>Abstract &amp; keywords: <b>Author keywords</b></li></ul></li>
+<li>Click <b>Upload Scopus CSV</b> on this page and choose the file. If you exported in several parts, choose all the files at once.</li>
+</ol>
+<p>Affiliations are not always ticked at first, and the map cannot work without them. Don't save the file again in Excel, which can damage it. It is read in your browser and is not sent anywhere.</p>
+<h3>Search OpenAlex</h3>
+<ol>
+<li>Click <b>Search OpenAlex</b>. You don't need an account.</li>
+<li>Enter the words to find in titles and abstracts. Write AND, OR and NOT in capitals, put phrases in quotes, and use * for word endings, for example <code>smos AND ("soil moisture" OR salinity OR ionospher*)</code></li>
+<li>Choose years, type and language if you like, then click <b>Search</b>.</li>
+</ol>
+<p>The map loads up to 5,000 papers, the most cited first. Without a key, OpenAlex allows only a few searches a day. A free <a href="https://openalex.org/settings/api" target="_blank" rel="noopener">OpenAlex key</a> raises that limit; enter it under “More filters and API key”.</p>
+<p>Your papers stay in this browser. <b>Show preview</b> brings the SMOS map back.</p>
+<form method="dialog" class="fuss"><button class="los" autofocus>Close</button></form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="karte.js"></script>

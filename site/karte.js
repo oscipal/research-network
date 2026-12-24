@@ -61,11 +61,11 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let von = Y0, bis = Y1, minP = 1, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+let von = Y0, bis = Y1, minP = 1, namen = true, bunt = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
 const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
-  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', ...KAT.map((_, k) => 'k' + k)].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
+  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', 'ein', ...KAT.map((_, k) => 'k' + k)].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
 
 const neu = () => { rechne(); male(); };
 function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
@@ -111,7 +111,8 @@ function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {         
     const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
     ctx.globalAlpha = blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
     const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
-    for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
+    if (!bunt) { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = farben.ein; ctx.fill(); }
+    else for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
       const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
     }
   }
@@ -122,7 +123,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
+  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 320, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -183,7 +184,7 @@ cv.addEventListener('pointermove', ev => {
   const t = $('tip'); if (!n) { t.style.display = 'none'; return; }
   if (n.a) t.replaceChildren(el('b', { textContent: pl(n.n) + ' in common' }), nameC(n.a) + ' – ' + nameC(n.b));
   else t.replaceChildren(el('b', { textContent: nameC(n.c) }), n.g ? `${n.inst.size} institutes, ${pl(n.n)}, ${nf(n.intern)} of them with collaboration inside this cluster` : pl(n.n));
-  if (n.kz) [...n.kz.keys()].filter(k => n.kz[k]).sort((x, y) => n.kz[y] - n.kz[x]).slice(0, 4).forEach(k => t.append(el('div', { className: 'tk' }, punkt(k), `${KAT[k]}: ${n.kz[k]}`)));
+  if (bunt && n.kz) [...n.kz.keys()].filter(k => n.kz[k]).sort((x, y) => n.kz[y] - n.kz[x]).slice(0, 4).forEach(k => t.append(el('div', { className: 'tk' }, punkt(k), `${KAT[k]}: ${n.kz[k]}`)));
   t.style.display = 'block'; t.style.left = Math.max(4, Math.min(b - t.offsetWidth - 4, ev.offsetX + 14)) + 'px'; t.style.top = (ev.offsetY + 18 + t.offsetHeight > h ? ev.offsetY - t.offsetHeight - 10 : ev.offsetY + 18) + 'px';
 });
 cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (hover) { hover = null; male(); } });
@@ -206,7 +207,7 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
   return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
-const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), b, l] : []; };
+const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), ...(bunt ? [b] : []), l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
 function info() {
   const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by ' + ART : '';
@@ -267,7 +268,8 @@ function achse() {
   const maxJ = Math.max(1, d3.max(jahre, y => d3.sum(jk.get(y) || [], (v, k) => AN_K.has(k) ? v : 0)));
   for (const y of jahre) { const z = jk.get(y) || [], n = d3.sum(z, (v, k) => AN_K.has(k) ? v : 0);
     let yy = u; const hh = n / maxJ * (u - 18), g = sv('g', {});
-    z.forEach((v, k) => { if (!v || !AN_K.has(k)) return; const hk = v / maxJ * (u - 18); yy -= hk; g.append(sv('rect', { x: xb(y), y: yy, width: bw, height: hk, style: `fill:var(--k${k})` })); });
+    if (!bunt) g.append(sv('rect', { x: xb(y), y: u - hh, width: bw, height: hh, style: 'fill:var(--ein)' }));
+    else z.forEach((v, k) => { if (!v || !AN_K.has(k)) return; const hk = v / maxJ * (u - 18); yy -= hk; g.append(sv('rect', { x: xb(y), y: yy, width: bw, height: hk, style: `fill:var(--k${k})` })); });
     const t = sv('title', {}); t.textContent = `${y}: ${pl(n)}` + [...z].map((v, k) => v && AN_K.has(k) ? `\n${KAT[k]}: ${v}` : '').join(''); g.append(t); o.push(g); balken.push(g);
     if (bw > 24 && n) { const z = sv('text', { x: xb(y) + bw / 2, y: u - hh - 5 }); z.textContent = n; o.push(z); }
     if ((y - Y0) % nur === 0) { const z = sv('text', { x: xb(y) + bw / 2, y: H - 5 }); z.textContent = nur > 1 && bw < 14 ? "'" + String(y).slice(2) : y; o.push(z); } }
@@ -283,6 +285,10 @@ ax.onpointerup = ax.onpointercancel = () => zieh = null;
 $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
 $('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
+function farbig(an) {          // Farben je Anwendung oder alles in einer Farbe; der Filter gilt in beiden Fällen
+  bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende(); male(); info(); achse();
+}
+$('bunt').title = `Colour by ${ART} or use one colour`; $('bunt').setAttribute('aria-label', 'Colour by ' + ART); $('bunt').onclick = () => farbig(!bunt);
 const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
 const takt = () => 1500 / +$('tempo').value;          // Millisekunden pro Jahr
 function stopp() { clearTimeout(spiel); spiel = null; knopf(false); }
@@ -300,16 +306,16 @@ const roA = new ResizeObserver(achse);
 
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
 function aufnahme() {
-  const z = { T, L, b, h, wahl, namen, minP, kat: new Set([...AN_K].filter(k => KAT[k])), von, bis }; let sch = new Map();
-  const maleIn = (ziel, a, c, schema, dpr, oben, blass) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
-    const alt = { ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE };
+  const z = { T, L, b, h, wahl, namen, minP, bunt, kat: new Set([...AN_K].filter(k => KAT[k])), von, bis }; let sch = new Map();
+  const maleIn = (ziel, a, c, schema, dpr, oben, blass, farbe) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
+    const alt = { ctx, T, L, b, h, wahl, namen, minP, bunt, aktiv, hover, schilder, farben, N, E, WE };
     try {
-      ({ T, L, b, h, wahl, namen, minP } = z); ctx = ziel; schilder = sch; leseFarben(schema);
+      ({ T, L, b, h, wahl, namen, minP } = z); bunt = farbe; ctx = ziel; schilder = sch; leseFarben(schema);
       aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben, blass); sch = schilder;
-    } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
+    } finally { ({ ctx, T, L, b, h, wahl, namen, minP, bunt, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, titel, eigen: !!eigen, ART, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, titel, eigen: !!eigen, ART, ARTEN, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
@@ -318,7 +324,7 @@ $('export').onclick = async () => {
 };
 
 // ---------- Legende, Methode, Start
-const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
+const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/>${bunt ? '<path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/>' : ''}</svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
 else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;

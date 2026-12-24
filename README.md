@@ -1,6 +1,6 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application or in one colour. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
 You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 
@@ -15,10 +15,43 @@ The network comes from a Scopus export made on 24 December 2026 and shows 1,409 
 
 ## Showing your own papers
 
-Two buttons in the panel at the top replace the SMOS preview with other papers:
+Two buttons in the panel at the top replace the SMOS preview with other papers. The info button at the top right shows these instructions on the website.
 
-- **Upload Scopus CSV** reads one or more Scopus exports in your browser. The files are not sent anywhere. In the export, tick authors, title, year, source title, citation count, DOI, affiliations and author keywords.
-- **Search OpenAlex** finds papers by words, years, type and language, and accepts any other filter in OpenAlex syntax. It loads up to 5,000 papers, the most cited first. OpenAlex allows only a few searches a day without a free API key.
+### From Scopus
+
+You need access to Scopus, for example through your university.
+
+1. Search in Scopus and select the papers you want.
+2. Choose **Export**, then **CSV**. Scopus asks you to sign in.
+3. Tick these fields:
+
+   | Group | Fields |
+   |---|---|
+   | Citation information | Author(s), Document title, Year, EID, Source title, Citation count, DOI |
+   | Bibliographical information | **Affiliations** |
+   | Abstract & keywords | Author keywords |
+
+4. On the website, click **Upload Scopus CSV** and choose the file. If you exported in several parts, choose all the files at once. Papers that are in more than one file count once.
+
+The map cannot work without the affiliations, and they are not always ticked at first. RIS and BibTeX files do not work. Do not save the CSV again in Excel, which can damage it. The file is read in your browser and is not sent anywhere.
+
+### From OpenAlex
+
+[OpenAlex](https://openalex.org) is a free, open catalogue of research papers. You do not need an account.
+
+1. Click **Search OpenAlex**.
+2. Enter the words to find in titles and abstracts. Write `AND`, `OR` and `NOT` in capitals, put phrases in quotes, and use `*` for word endings. For example:
+
+   ```
+   smos AND ("soil moisture" OR salinity OR ionospher*)
+   ```
+
+3. Choose years, type and language if you like. **More filters and API key** accepts any other [OpenAlex filter](https://help.openalex.org/api/), for example `cited_by_count:>10`.
+4. Click **Search**.
+
+The map loads up to 5,000 papers, the most cited first. Without a key, OpenAlex allows only a few searches a day. A [free API key](https://openalex.org/settings/api) raises that limit. The key is stored only in your browser and sent only to OpenAlex.
+
+### After loading
 
 The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it.
 
