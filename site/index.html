@@ -54,13 +54,20 @@ aside p{margin:4px 0;color:var(--leise);font-size:14px}
 .kn{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .paper{padding:9px 0;border-bottom:1px solid var(--rand);font-size:15px;line-height:1.35}.paper a{color:inherit;text-decoration-color:var(--linie);text-underline-offset:3px}.paper small{display:block;color:var(--leise);font-size:13px;margin-top:2px}
 details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer;color:var(--ink);min-height:32px}
+#exp{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--rand);border-radius:10px;background:var(--bg);color:var(--ink)}#exp::backdrop{background:#0007}
+#exp h2{margin:0 0 12px}#exp canvas{width:auto;height:auto;max-width:100%;max-height:38vh;margin:auto;cursor:default;touch-action:auto;border:1px solid var(--rand);border-radius:6px}
+#exp .art,#exp .felder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#exp .felder{gap:10px 12px;margin-top:12px}
+#exp .art [aria-pressed=true],#exp .los{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+#exp .felder label{font-size:14px;color:var(--leise)}#exp .felder select{display:block;width:100%;margin-top:3px;color:var(--ink)}#exp [hidden]{display:none!important}
+#exp .haken{display:flex;gap:8px;align-items:center;min-height:32px}#exp .haken input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--ink)}
+#exp p{margin:8px 0;font-size:14px;color:var(--leise)}#exp progress{width:100%;accent-color:var(--ink)}#exp .fuss{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#exp button:disabled{opacity:.5;cursor:default}
 @media(max-width:860px){html,body{height:auto}#app{height:auto;grid-template:auto auto 58svh auto auto/minmax(0,1fr);grid-template-areas:"kopf" "filter" "karte" "zeit" "seite"}#alleK[hidden]{display:none}aside{border:0;border-top:1px solid var(--rand);overflow:visible}}
 </style></head><body>
 <div id="app">
 <header><h1>SMOS research network</h1><button id="alleK">All applications</button></header>
 <nav id="filter" aria-label="Filter by application"></nav>
 <div id="karte"><canvas id="c" aria-label="World map of institutes and their joint papers"></canvas><div id="lade">Loading map …</div>
-<div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="ganz" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10 20.5 3.5M14.5 3.5h6v6M10 14 3.5 20.5M9.5 20.5h-6v-6"/></svg></button><button id="namen" aria-pressed="true" aria-label="Institute names" title="Show or hide institute names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6.2L12.8 21 21 12.8 11.2 3H5a2 2 0 0 0-2 2z"/><circle cx="7.6" cy="7.6" r="1.2"/><path class="aus" d="M3 21 21 3"/></svg></button></div>
+<div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="ganz" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10 20.5 3.5M14.5 3.5h6v6M10 14 3.5 20.5M9.5 20.5h-6v-6"/></svg></button><button id="namen" aria-pressed="true" aria-label="Institute names" title="Show or hide institute names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6.2L12.8 21 21 12.8 11.2 3H5a2 2 0 0 0-2 2z"/><circle cx="7.6" cy="7.6" r="1.2"/><path class="aus" d="M3 21 21 3"/></svg></button><button id="export" aria-label="Export image or animation" title="Export image or animation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></svg></button></div>
 <div id="tip"></div></div>
 <section id="zeit" aria-label="Timeline"><svg id="achse" role="img" aria-label="Papers per year, drag to choose a period"></svg>
 <div id="regler"><button id="play" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="an" d="M7 4.5v15l12.5-7.5z"/><path class="pa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>

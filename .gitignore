@@ -12,3 +12,8 @@ node_modules/
 *.png
 check.json
 __pycache__/
+
+# Map exports, they show Scopus data
+*.gif
+*.mp4
+*.webm

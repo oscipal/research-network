@@ -2,7 +2,8 @@ import asyncio,json,http.server,threading,functools,os
 from playwright.async_api import async_playwright
 H=functools.partial(http.server.SimpleHTTPRequestHandler,directory='../site');H.log_message=lambda *a:0
 s=http.server.ThreadingHTTPServer(('127.0.0.1',8123),H);threading.Thread(target=s.serve_forever,daemon=True).start()
-M={'d3@':'d3/dist/d3.min.js','topojson':'topojson-client/dist/topojson-client.min.js'}
+M={'d3@':'d3/dist/d3.min.js','topojson':'topojson-client/dist/topojson-client.min.js',
+   'mediabunny':'mediabunny/dist/bundles/mediabunny.min.mjs','gifenc':'gifenc/dist/gifenc.esm.js'}
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
@@ -12,7 +13,7 @@ async def main():
                 u=ro.request.url
                 if '127.0.0.1' in u: return await ro.continue_()
                 for k,v in M.items():
-                    if k in u: return await ro.fulfill(path='node_modules/'+v,content_type='text/javascript')
+                    if k in u: return await ro.fulfill(path='node_modules/'+v,content_type='text/javascript',headers={'access-control-allow-origin':'*'})
                 await ro.abort()
             await pg.route('**/*',r)
             pg.on('pageerror',lambda e:print('ERR',e))
@@ -33,5 +34,14 @@ async def main():
         t=await pg.evaluate("""()=>{const a=performance.now();for(let i=0;i<10;i++)__karte.zeit(2000,2027);return (performance.now()-a)/10}""");print('ms je Zeitschritt',t)
         await pg.evaluate("__karte.zeit(2000,2010)");await pg.wait_for_timeout(60);print('abrupt',await pg.evaluate('__karte.zustand().N.every(o=>o.n>0)'));await pg.screenshot(path='8.png');d=await neu(1280,800,'dark');await d.screenshot(path='4.png')
         m=await neu(390,844);await m.screenshot(path='5.png',full_page=True);print('overflow',await m.evaluate('document.documentElement.scrollWidth'))
+        # Export: Bild, Video, GIF; die Karte selbst darf sich dabei nicht ändern
+        e=await neu(1280,800);Z="(()=>{const z=__karte.zustand();return JSON.stringify([z.T,z.L,z.N.length,z.E.length,z.aktiv.length])})()";vor=await e.evaluate(Z)
+        for art,fmt,kopf in ((1,None,b'\x89PNG'),(2,'video',None),(2,'gif',b'GIF89a')):
+            await e.click('#export');await e.click(f'#exp .art button:nth-child({art})')
+            if fmt: await e.select_option('#exp .felder label:nth-child(1) select',fmt)
+            async with e.expect_download(timeout=60000) as d: await e.click('#exp .los')
+            d=await d.value;x=open(await d.path(),'rb').read();ok=x.startswith(kopf) if kopf else x[4:8]==b'ftyp' or x[:4]==b'\x1aE\xdf\xa3'
+            print('Export',d.suggested_filename,len(x),ok)
+        print('Karte unverändert',vor==await e.evaluate(Z))
         await b.close()
 asyncio.run(main())

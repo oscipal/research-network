@@ -53,9 +53,9 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
 let von = Y0, bis = Y1, minP = 3, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
-const cv = $('c'), ctx = cv.getContext('2d');
+const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
-const leseFarben = () => { const s = getComputedStyle(document.documentElement), t = el('i'); document.body.append(t);
+const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
   farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
 
 const neu = () => { rechne(); male(); };
@@ -89,8 +89,8 @@ function strich(l, farbe, stark) {
   ctx.globalAlpha = 1;
 }
 const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
-function zeichne() {
-  const dpr = devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
+function zeichne(dpr = devicePixelRatio || 1, oben = 0) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.land; ctx.fill(landPfad); ctx.strokeStyle = farben.grenze; ctx.lineWidth = 1 / T.k; ctx.stroke(grenzPfad); ctx.restore();
   const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
   if (!wahl) strich(E, farben.linie, 1); if (w) strich(WE, farben.linie, 1.7);
@@ -113,7 +113,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  kisten.push([b - 62, 0, b, 220, null]);          // Platz der Kartenknöpfe
+  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null]);          // Platz der Kartenknöpfe
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -284,6 +284,25 @@ $('tempo').onchange = () => { try { localStorage.setItem('smos-tempo', $('tempo'
 try { const t = localStorage.getItem('smos-tempo'); if (t && [...$('tempo').options].some(o => o.value === t)) $('tempo').value = t; } catch (e) {}
 $('modus').onchange = () => { stopp(); if ($('modus').value === 'jahr') zeit(bis, bis); else zeit(Y0, bis); };
 const roA = new ResizeObserver(achse);
+
+// ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
+function aufnahme() {
+  const z = { T, L, b, h, wahl, namen, minP, kat: new Set(AN_K), von, bis }; let sch = new Map();
+  const maleIn = (ziel, a, c, schema, dpr, oben) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
+    const alt = { ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE };
+    try {
+      ({ T, L, b, h, wahl, namen, minP } = z); ctx = ziel; schilder = sch; leseFarben(schema);
+      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben); sch = schilder;
+    } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
+  };
+  const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
+  return { ...z, Y0, Y1, KAT, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+}
+$('export').onclick = async () => {
+  stopp(); $('export').disabled = true;
+  try { (await import('./export.js')).oeffne(aufnahme()); } catch (e) { console.error(e); $('export').title = 'The export could not be loaded. Please try again.'; }
+  $('export').disabled = false;
+};
 
 // ---------- Legende, Methode, Start
 const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers, slices = applications</div><div><span style="width:46px;text-align:center">+12</span>more institutes in the cluster</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
