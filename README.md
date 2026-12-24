@@ -49,7 +49,7 @@ The map cannot work without the affiliations, and they are not always ticked at 
 3. Choose years, type and language if you like. **More filters and API key** accepts any other [OpenAlex filter](https://help.openalex.org/api/), for example `cited_by_count:>10`.
 4. Click **Search**.
 
-The map loads up to 5,000 papers, the most cited first. Without a key, OpenAlex allows only a few searches a day. A [free API key](https://openalex.org/settings/api) raises that limit. The key is stored only in your browser and sent only to OpenAlex.
+The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A [free API key](https://openalex.org/settings/api) lifts the limit per search and allows about 200,000 papers a day. If the allowance runs out, the map shows what was loaded, and **Show loaded papers** stops a long search early. The key is stored only in your browser and sent only to OpenAlex.
 
 ### After loading
 
