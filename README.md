@@ -2,24 +2,24 @@
 
 An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
-You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute or author.
+You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 
 The map is published at <https://oscipal.github.io/research-network/>.
 
 ## Data
 
-The map can show two datasets:
+The network comes from a Scopus export made on 24 December 2026 and shows 1,409 papers and 974 institutes. The map can load it in two forms:
 
-- **OpenAlex preview (default).** It is in `site/preview/` and built only from [OpenAlex](https://openalex.org), whose data is free to reuse (CC0).
-- **Your own Scopus export.** To load it, build the files as described below and add `?data=local` to the address of your local copy. The files are not in this repository, because Scopus restricts republishing, and Git ignores them.
+- **Public data (default).** The files in `site/public/` hold only the year, application and institutes of each paper. Paper titles, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
+- **Full data.** With your own export, you can build the full files as described below and add `?data=local` to the address of your local copy. The side panel then also lists papers and authors, and you can search for authors. Git ignores these files.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `site/` | The static page: `index.html`, `karte.js` (all map logic) and `welt.json` (country outlines from Natural Earth) |
-| `site/preview/` | The OpenAlex dataset |
-| `pipeline/` | Python scripts that build the data files from OpenAlex or from a Scopus CSV export |
+| `site/public/` | The reduced public dataset |
+| `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
 | `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages when a push to `main` changes it |
 
 Code comments and identifiers are mostly German. The page itself is in English.
@@ -33,18 +33,7 @@ cd site
 python3 -m http.server
 ```
 
-Then open <http://localhost:8000>, or <http://localhost:8000/?data=local> for your own Scopus data. D3 and topojson-client load from a CDN, so you need an internet connection.
-
-## Rebuilding the OpenAlex preview
-
-You need Python 3 and an internet connection. No packages or API key are required, but you can set `OPENALEX_API_KEY` if you have one.
-
-```bash
-cd pipeline
-python3 openalex.py
-```
-
-This overwrites the files in `site/preview/`.
+Then open <http://localhost:8000>, or <http://localhost:8000/?data=local> for the full data, if you have built it. D3 and topojson-client load from a CDN, so you need an internet connection.
 
 ## Building from a Scopus export
 
@@ -56,13 +45,21 @@ pip install geonamescache==3.0.2
 python3 data.py
 ```
 
-This writes three files to `site/`. Git ignores them, along with all CSV files. The files in `site/preview/` have the same format:
+This writes three files to `site/`. Git ignores them, along with all CSV files:
 
 | File | One entry per | Fields |
 |---|---|---|
 | `institute.json` | institute | name, latitude, longitude, `1` if placed near its real site or `0` if only in the right city, country code |
 | `autoren.json` | author | name (the position in the list is the author ID) |
 | `paper.json` | paper | year, title, journal, DOI or link, citations, authors with their institutes, application (0 to 7) |
+
+To update the public files from them, run:
+
+```bash
+python3 reduziert.py
+```
+
+This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 7), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
 **The pipeline is tuned to one export**, made on 24 December 2026. `data.py` merges some institutes by name (the `AL` table) and stops with an `AssertionError` if any of them is missing. For a different export, edit that table first.
 
@@ -79,7 +76,7 @@ OR TITLE-ABS-KEY(brightness)) AND LIMIT-TO(SRCTYPE,"j") AND LIMIT-TO(DOCTYPE,"ar
 
 ## Browser test
 
-`test_page.py` checks the page with Scopus data: it opens the page in Chrome, compares its paper and link counts with the pipeline's, and saves screenshots. Build that data first. The script expects Chrome at `/usr/bin/google-chrome`.
+`test_page.py` checks the page with the full data: it opens the page in Chrome, compares its paper and link counts with the pipeline's, and saves screenshots. Build that data first. The script expects Chrome at `/usr/bin/google-chrome`.
 
 ```bash
 cd pipeline
@@ -93,14 +90,9 @@ python3 test_page.py
 - If an author has several institutes, all of them count. A link only forms between institutes of different authors.
 - Each paper counts once within a cluster.
 - Each paper has exactly one application, assigned from keywords in its title.
-
-The datasets treat institutes differently:
-
-- **OpenAlex:** institutes and coordinates are taken from OpenAlex. A parent body such as CNRS is left out where the author's laboratory is listed.
-- **Scopus:** departments of one university and spelling variants of a name are merged. Society affiliations such as IEEE, and affiliations without a recognisable place, are left out.
+- Departments of one university and spelling variants of a name are merged. Society affiliations such as IEEE, and affiliations without a recognisable place, are left out.
 
 ## Known limitations
 
 - Applications are based on titles alone, so some papers may be in the wrong group.
-- **OpenAlex:** institutes are placed at city level, many keep their original-language names, and a university sometimes appears alongside its own laboratory.
-- **Scopus:** the coordinates in `pipeline/rules.txt` are approximate. They were not taken from a reference source, only checked against the city in each affiliation. Small institutes may be duplicated or assigned wrongly, and some English institute names are our own translations.
+- The coordinates in `pipeline/rules.txt` are approximate. They were not taken from a reference source, only checked against the city in each affiliation. Small institutes may be duplicated or assigned wrongly, and some English institute names are our own translations.
