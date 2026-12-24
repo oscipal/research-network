@@ -48,7 +48,7 @@ function flaeche(K, { lang, schema, rahmen, achse, blass }, cv = el('canvas')) {
     if (achse) zeitachse(ctx, K, farben, oben + K.h, a, c);
     if (!rahmen) return;
     ctx.textBaseline = 'middle'; ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`;
-    ctx.textAlign = 'left'; ctx.fillText('SMOS research network', 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
+    ctx.textAlign = 'left'; ctx.fillText(K.titel, 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
     ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`;
     for (const [t, f, x, z] of leg) { const y = oben + K.h + mitte + 20 + z * 20; if (f) { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x + 5.5, y, 5.5, 0, 7); ctx.fill(); } ctx.fillStyle = farben.leise; ctx.fillText(t, x + (f ? 17 : 0), y); }
   } };
@@ -127,7 +127,7 @@ export function oeffne(K) {
       if (animation) { [blob, endung] = await (format.s.value === 'gif' ? alsGif : alsVideo)(F, S, ms(), weiter); jahre = spanne(); }
       else { F.bild(...jahre); blob = await new Promise(r => F.cv.toBlob(r)); if (!blob) throw { text: 'The image is too large for this browser. Please choose a smaller size.' }; }
       if (lauf.ab) throw lauf;
-      lade(blob, `smos-network-${[...new Set(jahre)].join('-')}.${endung}`); laeuft = null; dlg.close();
+      lade(blob, `${K.eigen ? 'research' : 'smos'}-network-${[...new Set(jahre)].join('-')}.${endung}`); laeuft = null; dlg.close();
     } catch (e) { if (e !== lauf) { console.error(e); fehler.textContent = e.text || 'The export did not work. Please try again.'; } }
     laeuft = null; sperre(false);
   };

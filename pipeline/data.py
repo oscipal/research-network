@@ -1,7 +1,7 @@
 from b import *
+from en import AL,CITYDE
 import sys
 site={};S=[];raw=[];names=collections.defaultdict(collections.Counter);memo={}
-CITYDE={'Vienna':'Wien','Munich':'München','Rome':'Rom','Beijing':'Peking','Zürich':'Zürich'}
 def sid(a):
     if a in memo:return memo[a]
     p=place(a)
@@ -48,7 +48,6 @@ for i,s in enumerate(S):
         if na(c[0]) not in na(nm) and len(nm)<70: s['n']+=', '+CITYDE.get(c[0],c[0])
 print(len(P),'papers',len(S),'sites; ohne Ort',noaff,'rest',left,dict(miss))
 print('dupDOI',[d for d,k in collections.Counter(p['d'].lower() for p in P if p['d']).items() if k>1],'dupT',[t for t,k in collections.Counter(na(p['t']) for p in P).items() if k>1])
-AL={'Ocean University of China, Qingdao':'Ocean University of China','FSSM, Université Cadi Ayyad, Marrakesch':'Université Cadi Ayyad, Marrakesch','DEIMOS, Lisbon':'DEIMOS Engenharia, Lisbon','Jiangsu Center for Collab. Innovation in Geographical Information Resource Development':'Jiangsu Center for Collab. Innovation in Geographical Information Resource Development and Application','Ministry OfWater Resources Information Center, Peking':'Information Center of Ministry of Water Resources of China, Peking','Collecte Localisation Satellites (CLS), Brest':'Collecte Localisation Satellites (CLS), Plouzané'}
 ix={s['n']:i for i,s in enumerate(S)};assert all(a in ix and b in ix for a,b in AL.items()),[x for t in AL.items() for x in t if x not in ix]
 mv={ix[a]:ix[b] for a,b in AL.items()};keep=[i for i in range(len(S)) if i not in mv];nw={o:n for n,o in enumerate(keep)}
 S=[S[i] for i in keep]
