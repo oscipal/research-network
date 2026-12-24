@@ -149,3 +149,6 @@ def en(n):
     n=re.sub(r', ([^,]+)$',lambda m:', '+C.get(m[1],m[1]),n)
     return re.sub(r"^(Xi'an .*), Xi'an$",r'\1',n)
 def titel(t): return re.sub(r'\s*; \[.*$','',t,flags=re.S)
+# Ortszusatz bei Instituten ohne Regel und Zusammenlegung doppelter Institute, beides vor der Übersetzung (data.py, webdaten.py)
+CITYDE={'Vienna':'Wien','Munich':'München','Rome':'Rom','Beijing':'Peking','Zürich':'Zürich'}
+AL={'Ocean University of China, Qingdao':'Ocean University of China','FSSM, Université Cadi Ayyad, Marrakesch':'Université Cadi Ayyad, Marrakesch','DEIMOS, Lisbon':'DEIMOS Engenharia, Lisbon','Jiangsu Center for Collab. Innovation in Geographical Information Resource Development':'Jiangsu Center for Collab. Innovation in Geographical Information Resource Development and Application','Ministry OfWater Resources Information Center, Peking':'Information Center of Ministry of Water Resources of China, Peking','Collecte Localisation Satellites (CLS), Brest':'Collecte Localisation Satellites (CLS), Plouzané'}

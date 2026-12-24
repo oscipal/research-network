@@ -51,7 +51,7 @@ function flaeche(K, { lang, schema, rahmen, achse, blass }, cv = el('canvas')) {
     if (achse) zeitachse(ctx, K, farben, oben + K.h, a, c);
     if (!rahmen) return;
     ctx.textBaseline = 'middle'; ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`;
-    ctx.textAlign = 'left'; ctx.fillText('SMOS research network', 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
+    ctx.textAlign = 'left'; ctx.fillText(K.titel, 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
     ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`;
     maleLegende(ctx, leg, farben, oben + K.h + mitte + 20);
   } };
@@ -78,7 +78,7 @@ function diagramm(K, a, c, { lang, schema, rahmen, einzeln }, cv = el('canvas'))
     if (!einzeln || jahre.length === 1) w.forEach((v, i) => { ctx.beginPath(); ctx.arc(x(i), y(v), 4, 0, 7); ctx.fill(); });
   }
   if (!einzeln) { const w = reihen[0][1], i = w.indexOf(hoch); if (i >= 0) { ctx.fillStyle = farben.ink; ctx.font = `700 13px ${SCHRIFT}`; ctx.fillText(hoch, x(i), y(hoch) - 14); } }          // nur der Höchstwert steht am Punkt
-  if (rahmen) { ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'left'; ctx.fillText(einzeln ? 'Papers per year by application' : kat.length < K.KAT.length ? 'Papers per year, filtered by application' : 'Papers per year', 16, KOPF / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), B - 16, KOPF / 2); }
+  if (rahmen) { ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'left'; ctx.fillText(einzeln ? 'Papers per year by ' + K.ART : kat.length < K.KAT.filter(Boolean).length ? 'Papers per year, filtered by ' + K.ART : 'Papers per year', 16, KOPF / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), B - 16, KOPF / 2); }
   ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`; maleLegende(ctx, leg, farben, y1 + 50);
   return cv;
 }
@@ -130,7 +130,7 @@ export function oeffne(K) {
   const groesse = feld('Size', [[1920, '1920 px'], [3840, '3840 px']], 1920), gross = feld('Size', [[1280, '1280 px'], [1920, '1920 px']], 1280);
   const format = feld('Format', [['video', 'Video'], ['gif', 'GIF']], 'video'), modus = feld('Years', [['kum', 'Cumulative'], ['jahr', 'Year by year']], K.modus);
   const tempo = feld('Speed', [[.5, '0.5×'], [1, '1×'], [2, '2×'], [4, '4×']], K.tempo), grund = feld('Background', [['light', 'Light'], ['dark', 'Dark']], dunkel ? 'dark' : 'light');
-  const linien = feld('Lines', [['alle', 'All papers'], ['einzeln', 'By application']], 'alle');
+  const linien = feld('Lines', [['alle', 'All papers'], ['einzeln', 'By ' + K.ART]], 'alle');
   const haken = el('input', { type: 'checkbox', checked: true }), hakenA = el('input', { type: 'checkbox', checked: true }), zeileA = el('label', { className: 'haken' }, hakenA, 'Timeline with papers per year'), vor = el('canvas'), text = el('p'), fehler = el('p'), balken = el('progress', { hidden: true });
   vor.setAttribute('role', 'img'); vor.setAttribute('aria-label', 'Preview'); fehler.setAttribute('role', 'alert');
   const los = el('button', { type: 'button', className: 'los', textContent: 'Download' }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => laeuft ? laeuft.ab = true : dlg.close() });
@@ -144,7 +144,7 @@ export function oeffne(K) {
   function zeige() {
     art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = was !== 2; fehler.textContent = '';
     const klein = Math.min(1400, 520 * (devicePixelRatio || 1));
-    if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years and applications you have chosen on the page.'; return; }
+    if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years and filters you have chosen on the page.'; return; }
     const S = schritte(), F = flaeche(K, optionen(klein), vor); F.bild(...(animation ? S.at(-1) : [K.von, K.bis]));
     text.textContent = animation ? `${zeitraum(...spanne())}, ${Math.round((S.length * ms() + HALT) / 1000)} seconds. Uses the map section, filters and names you see now.` : 'Uses the map section, years, filters and names you see now.';
   }
@@ -159,7 +159,7 @@ export function oeffne(K) {
       if (animation) { [blob, endung] = await (format.s.value === 'gif' ? alsGif : alsVideo)(F, S, ms(), weiter); }
       else { if (F) F.bild(...jahre); const cv = F ? F.cv : diagramm(K, ...jahre, o); blob = await new Promise(r => cv.toBlob(r)); if (!blob) throw { text: 'The image is too large for this browser. Please choose a smaller size.' }; }
       if (lauf.ab) throw lauf;
-      lade(blob, `${was === 2 ? 'papers-per-year' : 'smos-network'}-${[...new Set(jahre)].join('-')}.${endung}`); laeuft = null; dlg.close();
+      lade(blob, `${was === 2 ? 'papers-per-year' : K.eigen ? 'research-network' : 'smos-network'}-${[...new Set(jahre)].join('-')}.${endung}`); laeuft = null; dlg.close();
     } catch (e) { if (e !== lauf) { console.error(e); fehler.textContent = e.text || 'The export did not work. Please try again.'; } }
     laeuft = null; sperre(false);
   };

@@ -1,0 +1,88 @@
+// Eigene Daten: Leiste über der Karte, Dialoge für Scopus-CSV und OpenAlex, Ablage im Browser.
+// Der fertige Datensatz liegt in IndexedDB, die Seite lädt ihn mit ?data=own. Ohne den Zusatz erscheint immer die SMOS-Karte.
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const zahl = n => n.toLocaleString('en-GB'), adresse = eigen => { const u = new URL(location.href); u.search = eigen ? '?data=own' : ''; u.hash = ''; return u.href; };
+
+function ablage(modus, tu) {
+  return new Promise((ok, ab) => {
+    const auf = indexedDB.open('research-network', 1); auf.onupgradeneeded = () => auf.result.createObjectStore('daten'); auf.onerror = () => ab(auf.error);
+    auf.onsuccess = () => { const db = auf.result, t = db.transaction('daten', modus), r = tu(t.objectStore('daten')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); ab(t.error); }; };
+  });
+}
+export const gespeichert = () => ablage('readonly', s => s.get('karte')).catch(() => null);
+const merke = { lies: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, setze: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
+
+async function zeige(d) {
+  try { await ablage('readwrite', s => s.put(d, 'karte')); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
+  location.href === adresse(true) ? location.reload() : location.assign(adresse(true));
+}
+
+// Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz
+function dialog(titel, felder, knopf, arbeite) {
+  let lauf = null; const text = el('p', { role: 'status' }), fehler = el('p', { className: 'fehler', role: 'alert' }), balken = el('progress', { max: 1, hidden: true });
+  const los = el('button', { className: 'los', textContent: knopf }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => dlg.close() });
+  const form = el('form', { method: 'dialog' }, el('h2', { textContent: titel }), ...felder, balken, text, fehler, el('div', { className: 'fuss' }, ab, los)), dlg = el('dialog', { className: 'dlg' }, form);
+  dlg.setAttribute('aria-label', titel);
+  form.onsubmit = async ev => {
+    ev.preventDefault(); if (lauf) return; const l = lauf = new AbortController(), alle = [...form.querySelectorAll('input,select,textarea,.los')];
+    alle.forEach(e => e.disabled = true); fehler.textContent = ''; balken.hidden = false; balken.removeAttribute('value');
+    const melde = (t, anteil) => { if (l.signal.aborted) throw l.signal.reason; text.textContent = t; if (anteil !== undefined) balken.value = anteil; };
+    try { const d = await arbeite(l.signal, melde); melde('Drawing the map …', 1); await zeige(d); return; }
+    catch (e) { if (!l.signal.aborted) { console.error(e); fehler.textContent = e.text || 'This did not work. Please try again.'; } l.abort(); }
+    lauf = null; alle.forEach(e => e.disabled = false); balken.hidden = true; text.textContent = '';
+  };
+  dlg.onkeydown = e => e.stopPropagation(); dlg.onclose = () => { lauf?.abort(); dlg.remove(); };
+  document.body.append(dlg); dlg.showModal();
+}
+
+function scopus() {
+  const datei = el('input', { type: 'file', accept: '.csv,text/csv', multiple: true, required: true });
+  dialog('Upload Scopus CSV', [
+    el('p', { textContent: 'In Scopus, select your papers and choose Export, then CSV. Tick these fields: authors, title, year, source title, citation count, DOI, affiliations and author keywords.' }),
+    el('label', {}, 'CSV file', datei), el('p', { textContent: 'The file is read in your browser and is not sent anywhere.' })
+  ], 'Show on map', async (signal, melde) => {
+    const dateien = [...datei.files], d = await (await import('./scopus.js')).lies(dateien, melde);
+    return { ...d, name: dateien.length > 1 ? `${dateien.length} CSV files` : dateien[0].name.replace(/\.csv$/i, '') };
+  });
+}
+
+function openalex() {
+  const alt = merke.lies('openalex-suche') || {}, wahl = (werte, w) => { const s = el('select', {}, ...werte.map(([v, t]) => new Option(t, v))); s.value = w; return s; };
+  const jahr = (w, p) => el('input', { type: 'number', min: 1500, max: 2100, step: 1, placeholder: p, value: w || '' });
+  const f = {
+    worte: el('textarea', { rows: 2, value: alt.worte || '', placeholder: 'smos AND ("soil moisture" OR salinity)' }), von: jahr(alt.von, 'any'), bis: jahr(alt.bis, 'any'),
+    typ: wahl([['article', 'Articles'], ['article|review', 'Articles and reviews'], ['', 'All types']], alt.typ ?? 'article'), sprache: wahl([['en', 'English'], ['', 'All languages']], alt.sprache ?? 'en'),
+    mehr: el('input', { type: 'text', value: alt.mehr || '', placeholder: 'cited_by_count:>10,institutions.country_code:ch', autocomplete: 'off', spellcheck: false })
+  }, key = el('input', { type: 'text', value: merke.lies('openalex-key') || '', autocomplete: 'off', spellcheck: false });
+  f.worte.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.worte.form.requestSubmit(); } };
+  const link = (t, href) => el('a', { textContent: t, href, target: '_blank', rel: 'noopener' });
+  dialog('Search OpenAlex', [
+    el('label', {}, 'Words in title or abstract', f.worte), el('p', { textContent: 'Combine words with AND, OR and NOT, put phrases in quotes, and use * for word endings.' }),
+    el('div', { className: 'felder' }, el('label', {}, 'From year', f.von), el('label', {}, 'To year', f.bis), el('label', {}, 'Type', f.typ), el('label', {}, 'Language', f.sprache)),
+    el('details', { open: !!(alt.mehr || key.value) }, el('summary', { textContent: 'More filters and API key' }),
+      el('label', {}, 'More filters in OpenAlex syntax, separated by commas', f.mehr),
+      el('label', {}, 'OpenAlex API key (optional)', key), el('p', {}, 'Without a key, OpenAlex allows only a few searches a day. You can ', link('get a free key', 'https://openalex.org/settings/api'), '. It is stored only in this browser and sent only to OpenAlex.'))
+  ], 'Search', async (signal, melde) => {
+    const O = await import('./openalex.js'), werte = Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e.value.trim()]));
+    if (!werte.worte && !werte.mehr) throw { text: 'Please enter at least one word or filter.' };
+    if (werte.von && werte.bis && +werte.von > +werte.bis) throw { text: 'The first year is later than the last year.' };
+    merke.setze('openalex-suche', werte); merke.setze('openalex-key', key.value.trim());
+    return { ...await O.suche(werte, { key: key.value.trim(), signal, melde }), name: werte.worte || werte.mehr, filter: O.filter(werte) };
+  });
+}
+
+export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);
+export function methode(d) {
+  const n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` The map uses the ${zahl(d.geladen)} most cited of them.` : ''}`;
+  const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Colours show the most frequent keywords; each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
+  return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. Places: GeoNames (CC BY 4.0). ' : 'Institutes and their cities come from OpenAlex. '}If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
+}
+
+// Leiste oben: eigene Daten laden, zur SMOS-Karte zurück; bei eigenen Daten steht rechts, was die Karte zeigt
+export function leiste(d) {
+  const $ = i => document.getElementById(i); $('laden').onclick = scopus; $('suchen').onclick = openalex;
+  $('vorschau').setAttribute('aria-pressed', !d); $('vorschau').onclick = () => { if (d) location.assign(adresse(false)); };
+  if (!d) return;
+  const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers` : `${zahl(n)} papers` }));
+  $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
+}

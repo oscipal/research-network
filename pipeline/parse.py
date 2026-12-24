@@ -1,6 +1,6 @@
-import csv,collections,re,unicodedata,geonamescache,json
+import csv,collections,os,re,unicodedata,geonamescache,json
 def na(s): return re.sub(r'\s+',' ',unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode().lower().replace('-',' ')).strip()
-rows=list(csv.DictReader(open('s.csv',encoding='utf-8-sig')))
+rows=list(csv.DictReader(open('s.csv',encoding='utf-8-sig'))) if os.path.exists('s.csv') else []   # webdaten.py braucht nur die Tabellen
 gc=geonamescache.GeonamesCache(min_city_population=500)
 C=gc.get_countries();cn={na(v['name']):k for k,v in C.items()}
 cn.update({'russian federation':'RU','viet nam':'VN','hong kong':'HK','netherlands antilles':'CW','turkey':'TR','turkiye':'TR','usa':'US','uk':'GB','czech republic':'CZ','the netherlands':'NL','cote d\'ivoire':'CI','p.r. china':'CN','pr china':'CN'})

@@ -15,14 +15,12 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{display:grid;height:100%;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 320px;grid-template-areas:"oben oben" "karte seite" "zeit seite"}
 #app.ohneSeite{grid-template-columns:minmax(0,1fr) 0}#app.ohneSeite aside{display:none}
-#quelle{display:flex;flex-wrap:wrap;gap:6px}#quelle:empty{display:none}
-#oben{grid-area:oben;padding:8px 12px;display:flex;gap:6px 12px;align-items:start}#aktionen{display:flex;gap:6px;flex:none}#aktionen button{font-size:14px;font-weight:600}
+#oben{grid-area:oben}#aktionen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:color-mix(in srgb,var(--land) 55%,var(--bg));border-bottom:1px solid var(--rand)}#aktionen button{font-size:14px;font-weight:600}
+#vorschau[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}#stand{margin:0 0 0 auto;font-size:14px;color:var(--leise);display:flex;gap:8px}#stand[hidden]{display:none}#stand b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}#stand span{white-space:nowrap}
 #export{display:flex;gap:7px;align-items:center}#export svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#filter{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
-#oben:has(#quelle>*) #filter{grid-template-columns:repeat(5,minmax(0,1fr))}
+#filter{padding:8px 12px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
 #filter button{--f:var(--k9);display:flex;gap:8px;align-items:center;min-height:40px;padding:4px 9px;font-size:13px;line-height:1.15;text-align:left;border-color:transparent;background:color-mix(in srgb,var(--f) 13%,var(--bg))}
 @media(max-width:1500px){#filter{grid-template-columns:repeat(5,minmax(0,1fr))}#filter button{min-height:32px;padding-block:2px}}
-@media(max-width:1100px){#oben:has(#quelle>*){flex-direction:column-reverse;align-items:stretch}}
 #filter button:hover{border-color:var(--f)}
 #filter span{flex:1}#filter b{font-weight:600;font-variant-numeric:tabular-nums}
 #filter [aria-pressed=false]{background:none;border-color:var(--rand);color:var(--leise)}#filter [aria-pressed=false] .pkt{opacity:.35}#filter [aria-pressed=false] b{font-weight:400}
@@ -60,6 +58,11 @@ aside p{margin:4px 0;color:var(--leise);font-size:14px}
 .kn{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .paper{padding:9px 0;border-bottom:1px solid var(--rand);font-size:15px;line-height:1.35}.paper a{color:inherit;text-decoration-color:var(--linie);text-underline-offset:3px}.paper small{display:block;color:var(--leise);font-size:13px;margin-top:2px}
 details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer;color:var(--ink);min-height:32px}
+#filter button[hidden]{display:none}#filter span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.dlg{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--rand);border-radius:10px;background:var(--bg);color:var(--ink)}.dlg::backdrop{background:#0007}
+.dlg h2{margin:0 0 12px}.dlg label{display:block;margin-top:10px;font-size:14px;color:var(--leise)}.dlg :is(input,select,textarea){display:block;width:100%;margin-top:3px;color:var(--ink)}.dlg textarea{font:inherit;background:var(--bg);border:1px solid var(--rand);border-radius:6px;padding:8px 12px;resize:vertical}.dlg input[type=file]{padding:6px}
+.dlg .felder{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.dlg p{margin:6px 0;font-size:14px;color:var(--leise)}.dlg p:empty{display:none}.dlg .fehler{color:var(--ink);font-weight:600}.dlg a{color:inherit}.dlg details{margin-top:14px}.dlg progress{width:100%;margin-top:14px;accent-color:var(--ink)}.dlg [hidden]{display:none}
+.dlg .fuss{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.dlg .los{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.dlg button:disabled{opacity:.5;cursor:default}
 #exp{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--rand);border-radius:10px;background:var(--bg);color:var(--ink)}#exp::backdrop{background:#0007}
 #exp h2{margin:0 0 12px}#exp canvas{width:auto;height:auto;max-width:100%;max-height:30vh;margin:auto;cursor:default;touch-action:auto;border:1px solid var(--rand);border-radius:6px}
 #exp .art,#exp .felder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#exp .felder{gap:10px 12px;margin-top:12px}
@@ -67,11 +70,11 @@ details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer
 #exp .felder label{font-size:14px;color:var(--leise)}#exp .felder select{display:block;width:100%;margin-top:3px;color:var(--ink)}#exp [hidden]{display:none!important}
 #exp .haken{display:flex;gap:8px;align-items:center;min-height:32px}#exp .haken input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--ink)}
 #exp p{margin:8px 0;font-size:14px;color:var(--leise)}#exp progress{width:100%;accent-color:var(--ink)}#exp .fuss{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:-18px;margin:0 0 -18px;padding:12px 0 18px;background:var(--bg)}#exp button:disabled{opacity:.5;cursor:default}
-@media(max-width:860px){html,body{height:auto}#app,#app.ohneSeite{height:auto;grid-template:auto 64svh auto auto/minmax(0,1fr);grid-template-areas:"oben" "karte" "zeit" "seite"}#filter{grid-auto-flow:column;grid-auto-columns:138px;overflow-x:auto;scrollbar-width:none}#suchbox{width:190px}#kopf{flex-wrap:wrap;right:62px}#details{display:none!important}#app.ohneSeite aside{display:block}#oben{flex-direction:column-reverse;align-items:stretch}#aktionen{flex-wrap:wrap}#aktionen button{font-size:13px;padding:0 8px}#filter,#oben:has(#quelle>*) #filter{flex:none;grid-template-columns:none}aside{border:0;border-top:1px solid var(--rand);overflow:visible}}
+@media(max-width:860px){html,body{height:auto}#app,#app.ohneSeite{height:auto;grid-template:auto 64svh auto auto/minmax(0,1fr);grid-template-areas:"oben" "karte" "zeit" "seite"}#filter{grid-auto-flow:column;grid-auto-columns:138px;overflow-x:auto;scrollbar-width:none}#suchbox{width:190px}#kopf{flex-wrap:wrap;right:62px}#details{display:none!important}#app.ohneSeite aside{display:block}#aktionen{display:grid;grid-template-columns:1fr 1fr}#export{justify-content:center}#stand{grid-column:1/-1;margin:0}#filter{grid-template-columns:none}aside{border:0;border-top:1px solid var(--rand);overflow:visible}}
 </style></head><body>
 <div id="app" class="ohneSeite">
-<div id="oben"><nav id="filter" aria-label="Filter by application"></nav>
-<div id="aktionen"><div id="quelle"></div><button id="export" title="Download the map or the papers per year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></svg>Download</button></div></div>
+<div id="oben"><div id="aktionen" role="group" aria-label="Data and download"><button id="laden">Upload Scopus CSV</button><button id="suchen">Search OpenAlex</button><button id="export" title="Download the map or the papers per year"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></svg>Download</button><button id="vorschau" title="Show the SMOS map">Show preview</button><p id="stand" hidden></p></div>
+<nav id="filter" aria-label="Filter by application"></nav></div>
 <div id="karte"><canvas id="c" aria-label="World map of institutes and their joint papers"></canvas><div id="lade">Loading map …</div>
 <div id="kopf"><div id="suchbox"><input id="suche" type="search" placeholder="Search institute or author" aria-label="Search institute or author" autocomplete="off"><div id="treffer"></div></div><button id="alleK" hidden>All applications</button></div>
 <div id="zoom"><button id="details" aria-pressed="false" aria-label="Lists and details" title="Show or hide lists and details"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="ganz" aria-label="Show the whole world" title="Show the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10 20.5 3.5M14.5 3.5h6v6M10 14 3.5 20.5M9.5 20.5h-6v-6"/></svg></button><button id="namen" aria-pressed="true" aria-label="Institute names" title="Show or hide institute names"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6.2L12.8 21 21 12.8 11.2 3H5a2 2 0 0 0-2 2z"/><circle cx="7.6" cy="7.6" r="1.2"/><path class="aus" d="M3 21 21 3"/></svg></button></div>

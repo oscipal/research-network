@@ -6,14 +6,20 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const nf = n => n.toLocaleString('en-GB'), pl = n => n === 1 ? '1 paper' : nf(n) + ' papers';
 let S, A, P, W;
 // ?data=local: vollständige Dateien aus dem eigenen Export neben index.html; sonst die reduzierten aus public/ (ohne Titel und Autoren)
-const voll = new URLSearchParams(location.search).get('data') === 'local', ordner = voll ? '' : 'public/';
-try { [S, P, W, A] = await Promise.all([ordner + 'institute', ordner + 'paper', 'welt', ...(voll ? ['autoren'] : [])].map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); }
+// ?data=own: Scopus-CSV oder OpenAlex-Suche des Besuchers, von quelle.js im Browser abgelegt
+const daten = new URLSearchParams(location.search).get('data'), Q = await import('./quelle.js').catch(e => console.error(e)), eigen = daten === 'own' && await Q?.gespeichert() || null;
+const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
+try { const l = await Promise.all((eigen ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
+const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.leiste(eigen);
+// Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
+const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
+$('alleK').textContent = 'All ' + ARTEN; $('filter').setAttribute('aria-label', 'Filter by ' + ART);
 const land = new Intl.DisplayNames(['en'], { type: 'region' });
 
 // ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
-const KAT = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
+const KAT = eigen?.KAT || ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
 P = P.map(([y, t, j, d, c, a, kat]) => {
   const wer = new Map();
   a.forEach(([, st], n) => st.forEach(s => { if (!wer.has(s)) wer.set(s, new Set()); wer.get(s).add(n); }));
@@ -200,15 +206,15 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
   return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
-const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: 'Applications' }), b, l] : []; };
+const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), b, l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
 function info() {
-  const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by application' : '';
+  const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by ' + ART : '';
   if (!wahl) {
-    const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * 1e4 + j; k.set(s, (k.get(s) || 0) + 1); }); });
+    const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * S.length + j; k.set(s, (k.get(s) || 0) + 1); }); });
     out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line ${voll ? 'to see the papers behind it' : 'for details'}.` }));
     out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
-    out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / 1e4), j = s % 1e4; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
+    out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / S.length), j = s % S.length; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
   } else if (wahl.typ === 'inst') {
     const ids = new Set(wahl.ids), ps = aktiv.filter(p => p.inst.some(i => ids.has(i))), pa = new Map(), au = new Map(), n = new Map();
     ps.forEach(p => { p.inst.forEach(i => ids.has(i) && n.set(i, (n.get(i) || 0) + 1)); const q = new Set(); p.paare.forEach(([i, j]) => { if (ids.has(i) !== ids.has(j)) q.add(ids.has(i) ? j : i); }); q.forEach(i => pa.set(i, (pa.get(i) || 0) + 1)); p.a.forEach(([a, st]) => { if (st.some(i => ids.has(i))) au.set(a, (au.get(a) || 0) + 1); }); });
@@ -244,7 +250,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { zu(); if (wahl) wae
 // ---------- Zeitachse
 for (const y of jahre) { $('von').append(new Option(y, y)); $('bis').append(new Option(y, y)); }
 const jk = d3.rollup(P, v => { const z = new Uint16Array(KAT.length); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
-KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t }), el('b')); c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
+KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t, title: t || '' }), el('b')); c.hidden = !t; c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
   c.onclick = () => { if (AN_K.size === KAT.length) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); if (!AN_K.size) KAT.forEach((_, i) => AN_K.add(i)); } else AN_K.add(k); zeit(von, bis); }; });
 $('alleK').onclick = () => { KAT.forEach((_, i) => AN_K.add(i)); zeit(von, bis); };
 function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); $('alleK').hidden = AN_K.size === KAT.length; }
@@ -294,7 +300,7 @@ const roA = new ResizeObserver(achse);
 
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
 function aufnahme() {
-  const z = { T, L, b, h, wahl, namen, minP, kat: new Set(AN_K), von, bis }; let sch = new Map();
+  const z = { T, L, b, h, wahl, namen, minP, kat: new Set([...AN_K].filter(k => KAT[k])), von, bis }; let sch = new Map();
   const maleIn = (ziel, a, c, schema, dpr, oben, blass) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
     const alt = { ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE };
     try {
@@ -303,7 +309,7 @@ function aufnahme() {
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, titel, eigen: !!eigen, ART, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
@@ -315,7 +321,7 @@ $('export').onclick = async () => {
 const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
-else $('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
+else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

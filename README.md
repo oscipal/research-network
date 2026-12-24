@@ -13,11 +13,24 @@ The network comes from a Scopus export made on 24 December 2026 and shows 1,409 
 - **Public data (default).** The files in `site/public/` hold only the year, application and institutes of each paper. Paper titles, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
 - **Full data.** With your own export, you can build the full files as described below and add `?data=local` to the address of your local copy. The side panel then also lists papers and authors, and you can search for authors. Git ignores these files.
 
+## Showing your own papers
+
+Two buttons in the panel at the top replace the SMOS preview with other papers:
+
+- **Upload Scopus CSV** reads one or more Scopus exports in your browser. The files are not sent anywhere. In the export, tick authors, title, year, source title, citation count, DOI, affiliations and author keywords.
+- **Search OpenAlex** finds papers by words, years, type and language, and accepts any other filter in OpenAlex syntax. It loads up to 5,000 papers, the most cited first. OpenAlex allows only a few searches a day without a free API key.
+
+The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it.
+
+If at least 40% of the titles are about SMOS topics, the papers are coloured by application as in the preview. Otherwise the colours show the most frequent topics, keywords or journals.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `site/` | The static page: `index.html`, `karte.js` (all map logic) and `welt.json` (country outlines from Natural Earth) |
+| `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image and animation export) and `welt.json` (country outlines from Natural Earth) |
+| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, and the grouping by colour |
+| `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
 | `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages when a push to `main` changes it |
@@ -60,6 +73,8 @@ python3 reduziert.py
 ```
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
+
+The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables. Changes to `klass.py` also have to be made in `site/netz.js`.
 
 **The pipeline is tuned to one export**, made on 24 December 2026. `data.py` merges some institutes by name (the `AL` table) and stops with an `AssertionError` if any of them is missing. For a different export, edit that table first.
 
