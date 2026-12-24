@@ -69,6 +69,7 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 | `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, and the grouping by colour |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
+| `site/tour.js` | The overlay that explains the buttons on the first visit |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
 | `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages, only when started by hand |
