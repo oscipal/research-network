@@ -11,6 +11,7 @@ const SCHRITTE = [
   ['#export', 'Download', 'Save the map as an image or animation, or the papers per year as a chart.'],
   ['#vorschau', 'Show preview', 'Show or hide the SMOS example.'],
   ['#filter', 'Filter', 'Choose one or more colours to show only those papers. The numbers are papers.'],
+  ['#filter-knopf', 'Edit filters', 'Choose your own filters for your papers, from their keywords or your own words.'],
   ['#suche', 'Find an institute', 'Type a name to find an institute on the map.'],
   ['#plus,#minus,#ganz', 'Zoom', 'Zoom in and out. The arrows show the whole world again.'],
   ['#namen,#bunt', 'Names and colours', 'Show or hide the names, and switch between one colour and a colour for each group.'],

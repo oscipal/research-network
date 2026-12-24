@@ -133,5 +133,5 @@ export async function baue(zeilen, R, O, C, melde = () => {}) {
   roh.forEach((s, i) => { if (ziel[i] === i) { neu.set(i, S.length); S.push([en(s.name), s.la, s.lo, s.genau, s.name.includes('Sewast') ? '' : s.cc]); } });
   streue(S);
   const g = gruppiere(paper);
-  return { quelle: 'Scopus', gesamt: zeilen.length, S, A, P: paper.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a.map(([n, st]) => [n, [...new Set(st.map(s => neu.get(ziel[s])))]]), g.kat[i]]), KAT: g.namen, gruppe: g.art };
+  return { quelle: 'Scopus', gesamt: zeilen.length, S, A, P: paper.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a.map(([n, st]) => [n, [...new Set(st.map(s => neu.get(ziel[s])))]]), g.kat[i]]), KAT: g.namen, gruppe: g.art, W: g.W };
 }

@@ -1,7 +1,7 @@
 // Eigene Daten: Leiste über der Karte, Dialoge für Scopus-CSV und OpenAlex, Ablage im Browser.
 // Der fertige Datensatz liegt in IndexedDB, die Seite lädt ihn mit ?data=own. Ohne den Zusatz erscheint immer die SMOS-Karte, mit ?data=none bleibt die Karte leer.
-const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
-const zahl = n => n.toLocaleString('en-GB'), adresse = daten => { const u = new URL(location.href); u.search = daten ? '?data=' + daten : ''; u.hash = ''; return u.href; };
+export const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+export const zahl = n => n.toLocaleString('en-GB'), adresse = daten => { const u = new URL(location.href); u.search = daten ? '?data=' + daten : ''; u.hash = ''; return u.href; };
 
 function ablage(modus, tu) {
   return new Promise((ok, ab) => {
@@ -12,13 +12,17 @@ function ablage(modus, tu) {
 export const gespeichert = () => ablage('readonly', s => s.get('karte')).catch(() => null);
 const merke = { lies: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, setze: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
 
+// Eigene Filter bleiben, wenn dieselbe Datei oder Suche noch einmal geladen wird
+async function behalte(d) {
+  const alt = await gespeichert(); return alt?.eigen && alt.quelle === d.quelle && alt.name === d.name ? (await import('./netz.js')).filtere(d, alt.eigen) : d;
+}
 async function zeige(d) {
   try { await ablage('readwrite', s => s.put(d, 'karte')); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
   location.href === adresse('own') ? location.reload() : location.assign(adresse('own'));
 }
 
 // Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz
-function dialog(titel, felder, knopf, arbeite) {
+export function dialog(titel, felder, knopf, arbeite) {
   let lauf = null; const text = el('p', { role: 'status' }), fehler = el('p', { className: 'fehler', role: 'alert' }), balken = el('progress', { max: 1, hidden: true });
   const halt = el('button', { type: 'button', textContent: 'Show loaded papers', hidden: true });          // große Suchen vorzeitig beenden
   const los = el('button', { className: 'los', textContent: knopf }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => dlg.close() });
@@ -34,7 +38,7 @@ function dialog(titel, felder, knopf, arbeite) {
     lauf = null; alle.forEach(e => e.disabled = false); balken.hidden = halt.hidden = true; text.textContent = '';
   };
   dlg.onkeydown = e => e.stopPropagation(); dlg.onclose = () => { lauf?.abort(); dlg.remove(); };
-  document.body.append(dlg); dlg.showModal();
+  document.body.append(dlg); dlg.showModal(); return dlg;
 }
 
 function scopus() {
@@ -44,7 +48,7 @@ function scopus() {
     el('label', {}, 'CSV file', datei), el('p', { textContent: 'The file is read in your browser and is not sent anywhere.' })
   ], 'Show on map', async (signal, melde) => {
     const dateien = [...datei.files], d = await (await import('./scopus.js')).lies(dateien, melde);
-    return { ...d, name: dateien.length > 1 ? `${dateien.length} CSV files` : dateien[0].name.replace(/\.csv$/i, '') };
+    return behalte({ ...d, name: dateien.length > 1 ? `${dateien.length} CSV files` : dateien[0].name.replace(/\.csv$/i, '') });
   });
 }
 
@@ -69,14 +73,14 @@ function openalex() {
     if (!werte.worte && !werte.mehr) throw { text: 'Please enter at least one word or filter.' };
     if (werte.von && werte.bis && +werte.von > +werte.bis) throw { text: 'The first year is later than the last year.' };
     merke.setze('openalex-suche', werte); merke.setze('openalex-key', key.value.trim());
-    return { ...await O.suche(werte, { key: key.value.trim(), signal, halt, melde }), name: werte.worte || werte.mehr, filter: O.filter(werte) };
+    return behalte({ ...await O.suche(werte, { key: key.value.trim(), signal, halt, melde }), name: werte.worte || werte.mehr, filter: O.filter(werte) });
   });
 }
 
 export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);          // Vorschlag beim Herunterladen
 export function methode(d) {
   const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` It loaded ${zahl(d.geladen)} of them, the most cited first${d.ende ? ` (${d.ende})` : ''}.` : ''}`;
-  const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Filters and colours come from the most frequent keywords of these papers. Similar keywords are merged, and each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
+  const art = d.eigen ? 'Filters and colours are your own choice. They find papers by keywords and titles, and each paper counts for one of them.' : { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Filters and colours come from the most frequent keywords of these papers. Similar keywords are merged, and each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. ' : 'Institutes come from OpenAlex. '}${zahl(genau)} of the ${zahl(d.S.length)} institutes are placed near their real site, the others only in the right city. Sites: ROR, Wikidata and © OpenStreetMap contributors (ODbL). Cities: ${d.quelle === 'Scopus' ? 'GeoNames (CC BY 4.0)' : 'OpenAlex'}. If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
@@ -86,6 +90,7 @@ export function leiste(d, leer) {
   const an = !d && !leer; $('vorschau').setAttribute('aria-pressed', an); $('vorschau').title = an ? 'Hide the SMOS map' : 'Show the SMOS map';
   $('vorschau').onclick = async () => location.assign(adresse(an ? await gespeichert() ? 'own' : 'none' : ''));
   if (!d) return;
+  $('filter-knopf').hidden = false; $('filter-knopf').onclick = async () => { $('filter-knopf').disabled = true; try { (await import('./filter.js')).bearbeite(d); } catch (e) { console.error(e); } $('filter-knopf').disabled = false; };
   const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }));
   $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
 }
