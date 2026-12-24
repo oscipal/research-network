@@ -1,0 +1,14 @@
+# Scopus data: do not publish
+s.csv
+*.csv
+site/paper.json
+site/autoren.json
+site/institute.json
+
+# Private working notes
+HANDOFF.md
+
+node_modules/
+*.png
+check.json
+__pycache__/

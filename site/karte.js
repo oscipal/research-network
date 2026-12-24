@@ -1,0 +1,299 @@
+// SMOS-Kollaborationskarte. Daten: institute.json [Name,Breite,Länge,genau?,Land], autoren.json [Name],
+// paper.json [Jahr,Titel,Journal,DOI,Zitate,[[Autor,[Institute]]],Anwendung 0-7], welt.json (Natural Earth, TopoJSON)
+(async () => {
+const $ = i => document.getElementById(i), reduz = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const nf = n => n.toLocaleString('en-GB'), pl = n => n === 1 ? '1 paper' : nf(n) + ' papers';
+let S, A, P, W;
+try { [S, A, P, W] = await Promise.all(['institute', 'autoren', 'paper', 'welt'].map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); }
+catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
+const land = new Intl.DisplayNames(['en'], { type: 'region' });
+
+// ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
+const KAT = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'Other'];
+P = P.map(([y, t, j, d, c, a, kat]) => {
+  const wer = new Map();
+  a.forEach(([, st], n) => st.forEach(s => { if (!wer.has(s)) wer.set(s, new Set()); wer.get(s).add(n); }));
+  const inst = [...wer.keys()].sort((x, y) => x - y), paare = [];
+  for (let i = 0; i < inst.length; i++) for (let k = i + 1; k < inst.length; k++)
+    if (new Set([...wer.get(inst[i]), ...wer.get(inst[k])]).size > 1) paare.push([inst[i], inst[k]]);
+  return { y, t, j, d, c, a, kat, inst, paare };
+});
+const jahre = d3.range(d3.min(P, p => p.y), d3.max(P, p => p.y) + 1), Y0 = jahre[0], Y1 = jahre.at(-1);
+const gesamt = new Float64Array(S.length);
+P.forEach(p => p.inst.forEach(i => gesamt[i]++));
+
+// ---------- Projektion in virtuelle Koordinaten (Weltbreite 1000)
+const proj = d3.geoMercator().scale(1000 / (2 * Math.PI)).translate([500, 400]).rotate([-11, 0]);
+const pfad = d3.geoPath(proj), laender = topojson.feature(W, W.objects.countries);
+laender.features = laender.features.filter(f => f.properties.name !== 'Antarctica');
+const landPfad = new Path2D(pfad(laender)), grenzPfad = new Path2D(pfad(topojson.mesh(W, W.objects.countries, (a, b) => a !== b)));
+const XY = S.map(s => proj([s[2], s[1]])), HOCH = [proj([0, 78])[1], proj([0, -57])[1]];
+
+// ---------- Hierarchische Bündelung: jede Stufe fasst die nächstfeinere zusammen
+const STUFEN = 26, ABSTAND = 24, stufen = [];
+{
+  let akt = S.map((_, i) => ({ m: [i], x: XY[i][0], y: XY[i][1], w: gesamt[i], top: i }));
+  stufen[STUFEN] = akt;
+  for (let L = STUFEN - 1; L >= -2; L--) {
+    const r = ABSTAND / 2 ** (L / 2), neu = [];
+    for (const c of [...akt].sort((a, b) => b.w - a.w)) {
+      let best = null, bd = r;
+      for (const n of neu) { const d = Math.hypot(n.x - c.x, n.y - c.y); if (d < bd) { bd = d; best = n; } }
+      if (best) { const w = best.w + c.w; best.x = (best.x * best.w + c.x * c.w) / w; best.y = (best.y * best.w + c.y * c.w) / w; best.w = w; best.m = best.m.concat(c.m); }
+      else neu.push({ ...c });
+    }
+    stufen[L] = akt = neu;
+  }
+  stufen.zu = {};
+  for (let L = -2; L <= STUFEN; L++) { const z = stufen.zu[L] = new Int32Array(S.length); stufen[L].forEach((c, n) => c.m.forEach(i => z[i] = n)); }
+}
+const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
+
+// ---------- Zustand
+const AN_K = new Set(KAT.keys());
+let von = Y0, bis = Y1, minP = 3, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+const cv = $('c'), ctx = cv.getContext('2d');
+const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
+const leseFarben = () => { const s = getComputedStyle(document.documentElement), t = el('i'); document.body.append(t);
+  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
+
+const neu = () => { rechne(); male(); };
+function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
+  const C = stufen[L], zu = stufen.zu[L], n = new Float64Array(C.length), intern = new Float64Array(C.length), K = new Map(), WK = new Map(), da = C.map(() => new Set()), kz = C.map(() => new Uint16Array(8));
+  const ws = wahl && wahl.typ === 'inst' ? new Set(wahl.ids) : null, M = C.length;
+  for (const p of aktiv) {
+    const gk = new Set(p.inst.map(i => zu[i])); gk.forEach(c => { n[c]++; kz[c][p.kat]++; }); p.inst.forEach(i => da[zu[i]].add(i));
+    const e = new Set(), we = new Set(), inn = new Set();
+    for (const [i, j] of p.paare) {
+      const a = zu[i], c = zu[j]; if (a === c) { inn.add(a); continue; }
+      const s = Math.min(a, c) * M + Math.max(a, c); e.add(s); if (ws && ws.has(i) !== ws.has(j)) we.add(s);
+    }
+    e.forEach(s => K.set(s, (K.get(s) || 0) + 1)); we.forEach(s => WK.set(s, (WK.get(s) || 0) + 1)); inn.forEach(c => intern[c]++);
+  }
+  hover = null;
+  N = []; C.forEach((c, i) => { if (n[i]) N.push(c.o = { c, i, n: n[i], intern: intern[i], inst: da[i], kz: kz[i], r: radius(n[i]), g: da[i].size > 1 }); });
+  N.sort((x, y) => y.n - x.n);
+  const mk = (K, ab) => [...K].filter(([, v]) => v >= ab).map(([s, v]) => ({ a: C[Math.floor(s / M)], b: C[s % M], n: v })).sort((x, y) => x.n - y.n);
+  E = mk(K, minP); WE = mk(WK, 1);          // Auswahl zeigt immer alle ihre Linien
+}
+const sx = c => c.x * T.k + T.x, sy = c => c.y * T.k + T.y;
+function bogen(e) { const x1 = sx(e.a), y1 = sy(e.a), x2 = sx(e.b), y2 = sy(e.b), d = .13; return [x1, y1, (x1 + x2) / 2 + (y2 - y1) * d * (x1 < x2 ? 1 : -1), (y1 + y2) / 2 - Math.abs(x2 - x1) * d, x2, y2]; }
+const sicht = ([x1, y1, cx, cy, x2, y2]) => Math.max(x1, x2, cx) > 0 && Math.min(x1, x2, cx) < b && Math.max(y1, y2, cy) > 0 && Math.min(y1, y2, cy) < h;
+
+let warte = 0;
+const male = () => { if (!warte) warte = requestAnimationFrame(() => { warte = 0; zeichne(); }); };
+function strich(l, farbe, stark) {
+  ctx.strokeStyle = farbe; ctx.lineCap = 'round';
+  for (const e of l) { const q = bogen(e); if (!sicht(q)) continue; const n = e.n; ctx.globalAlpha = Math.min(.85, stark * Math.min(.5, .1 + .055 * Math.sqrt(n))); ctx.lineWidth = breite(n); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[2], q[3], q[4], q[5]); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
+function zeichne() {
+  const dpr = devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
+  ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.land; ctx.fill(landPfad); ctx.strokeStyle = farben.grenze; ctx.lineWidth = 1 / T.k; ctx.stroke(grenzPfad); ctx.restore();
+  const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
+  if (!wahl) strich(E, farben.linie, 1); if (w) strich(WE, farben.linie, 1.7);
+  if (pr) { const z = stufen.zu[L], x = z[wahl.a[0]], y = z[wahl.b[0]]; if (x !== y) strich([{ a: stufen[L][x], b: stufen[L][y], n: wahl.n }], farben.ink, 2); }
+  if (hover && hover.a) strich([hover], farben.ink, 2);
+  const nb = new Set(); if (w) WE.forEach(e => { nb.add(e.a); nb.add(e.b); });
+  ctx.textBaseline = 'middle';
+  for (const o of N) {
+    const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
+    ctx.globalAlpha = wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
+    const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
+    for (let k = 0; k < 8; k++) if (o.kz[k]) {
+      const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
+    }
+  }
+  ctx.globalAlpha = 1; beschrifte(nb);
+}
+const haupt = o => { let m = -1, t = 0; for (const i of o.inst) if (gesamt[i] > m) { m = gesamt[i]; t = i; } return t; };
+let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
+function beschrifte(nb) {
+  const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
+  const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
+  kisten.push([b - 62, 0, b, 220, null]);          // Platz der Kartenknöpfe
+  const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
+  const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
+  ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  const font = f => ctx.font = `${f ? 700 : 500} 13px "Instrument Sans",sans-serif`;
+  const ort = (o, br, s) => { const x = sx(o.c), y = sy(o.c), ab = o.r + 4; return [[x + ab, y], [x - ab - br, y], [x - br / 2, y + ab + 8], [x - br / 2, y - ab - 8]][s]; };
+  for (const [o] of voll.map(o => [o, wert(o)]).sort((x, y) => y[1] - x[1])) {
+    if (z >= max) break; if (wahl && !gewaehlt(o) && !nb.has(o.c)) continue;
+    let t = S[haupt(o)][0]; if (t.length > 34) t = t.slice(0, 32).trimEnd() + '…'; if (o.g) t += ' +' + (o.inst.size - 1);
+    const f = wahl && gewaehlt(o); font(f); const br = ctx.measureText(t).width, vor = schilder.get(o.c), folge = [0, 1, 2, 3]; if (vor !== undefined) folge.sort((x, y) => (y === vor) - (x === vor));
+    for (const s of folge) {
+      const [x, y] = ort(o, br, s), k = [x - 2, y - 8, x + br + 2, y + 8]; if (k[0] < 0 || k[2] > b || k[1] < 0 || k[3] > h) continue;
+      if (kisten.some(q => q[4] !== o && q[0] < k[2] && q[2] > k[0] && q[1] < k[3] && q[3] > k[1])) continue;
+      kisten.push([...k, null]); neue.set(o.c, s); z++;
+      ctx.lineWidth = 3.5; ctx.strokeStyle = farben.bg; ctx.strokeText(t, x, y); ctx.fillStyle = farben.ink; ctx.fillText(t, x, y); break;
+    }
+  }
+  schilder = neue;
+}
+
+// ---------- Zoom
+const zoom = d3.zoom().on('zoom', e => { T = e.transform; const l = stufe(T.k); if (l !== L) { L = l; rechne(); } male(); });
+const sel = d3.select(cv).call(zoom).on('dblclick.zoom', null);
+const welt = () => { const k = Math.min(b / 1000, h / (HOCH[1] - HOCH[0])) * (b < 600 ? 1.5 : 1); return d3.zoomIdentity.translate(b / 2 - (b < 600 ? 480 : 500) * k, h / 2 - (HOCH[0] + HOCH[1]) / 2 * k).scale(k); };
+const flieg = (t, ms = 700) => (reduz || document.hidden ? sel : sel.transition().duration(ms)).call(zoom.transform, t);
+function rahmen(ids, maxK) {
+  const x = d3.extent(ids, i => XY[i][0]), y = d3.extent(ids, i => XY[i][1]), k = Math.max(welt().k, Math.min(maxK || 6000, .7 * Math.min(b / (x[1] - x[0] + 1e-9), h / (y[1] - y[0] + 1e-9))));
+  flieg(d3.zoomIdentity.translate(b / 2, h / 2).scale(k).translate(-(x[0] + x[1]) / 2, -(y[0] + y[1]) / 2));
+}
+$('plus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zoom.scaleBy, 2);
+$('minus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zoom.scaleBy, .5);
+$('ganz').onclick = () => flieg(welt());
+let erst = true;
+const roK = new ResizeObserver(() => {
+  const bb = $('karte').clientWidth, hh = $('karte').clientHeight; if (!bb || !hh || (bb === b && hh === h)) return;
+  const mitte = erst ? null : T.invert([b / 2, h / 2]); b = bb; h = hh; const d = devicePixelRatio || 1; cv.width = b * d; cv.height = h * d;
+  const w = welt(); zoom.extent([[0, 0], [b, h]]).scaleExtent([w.k * .8, 9000]).translateExtent([[-150, HOCH[0] - 200], [1150, HOCH[1] + 200]]);
+  if (erst) { erst = false; sel.call(zoom.transform, w); } else sel.call(zoom.transform, d3.zoomIdentity.translate(b / 2, h / 2).scale(T.k).translate(-mitte[0], -mitte[1]));
+});
+
+// ---------- Zeiger
+function treffer(x, y) {
+  let g = null, gd = 1e9; for (const o of N) { const d = Math.hypot(sx(o.c) - x, sy(o.c) - y); if (d < Math.max(o.r + 4, 12) && d - o.r < gd) { gd = d - o.r; g = o; } }
+  if (g) return g; let best = null, bd = 1e9;
+  for (const e of (!wahl ? E : wahl.typ === 'inst' ? WE : [])) {
+    const q = bogen(e); if (!sicht(q)) continue; const tol = Math.max(5, breite(e.n) / 2 + 2);
+    if (x < Math.min(q[0], q[2], q[4]) - tol || x > Math.max(q[0], q[2], q[4]) + tol || y < Math.min(q[1], q[3], q[5]) - tol || y > Math.max(q[1], q[3], q[5]) + tol) continue;
+    let vx = q[0], vy = q[1];
+    for (let i = 1; i <= 24; i++) { const t = i / 24, u = 1 - t, nx = u * u * q[0] + 2 * u * t * q[2] + t * t * q[4], ny = u * u * q[1] + 2 * u * t * q[3] + t * t * q[5], dx = nx - vx, dy = ny - vy, f = Math.max(0, Math.min(1, ((x - vx) * dx + (y - vy) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(vx + f * dx - x, vy + f * dy - y); if (d < tol && d - Math.sqrt(e.n) < bd) { bd = d - Math.sqrt(e.n); best = e; } vx = nx; vy = ny; }
+  }
+  return best;
+}
+const punkt = k => { const i = el('i', { className: 'pkt' }); i.style.background = `var(--k${k})`; return i; };
+const nameC = c => { const o = c.o, t = S[haupt(o)][0]; return o.g ? `${t} and ${o.inst.size - 1} more` : t; };
+cv.addEventListener('pointermove', ev => {
+  if (ev.buttons || ev.pointerType === 'touch') { $('tip').style.display = 'none'; return; }
+  const n = treffer(ev.offsetX, ev.offsetY); if (n !== hover) { hover = n; male(); } cv.style.cursor = n ? 'pointer' : 'grab';
+  const t = $('tip'); if (!n) { t.style.display = 'none'; return; }
+  if (n.a) t.replaceChildren(el('b', { textContent: pl(n.n) + ' in common' }), nameC(n.a) + ' – ' + nameC(n.b));
+  else t.replaceChildren(el('b', { textContent: nameC(n.c) }), n.g ? `${n.inst.size} institutes, ${pl(n.n)}, ${nf(n.intern)} of them with collaboration inside this cluster` : pl(n.n));
+  if (n.kz) [...n.kz.keys()].filter(k => n.kz[k]).sort((x, y) => n.kz[y] - n.kz[x]).slice(0, 4).forEach(k => t.append(el('div', { className: 'tk' }, punkt(k), `${KAT[k]}: ${n.kz[k]}`)));
+  t.style.display = 'block'; t.style.left = Math.max(4, Math.min(b - t.offsetWidth - 4, ev.offsetX + 14)) + 'px'; t.style.top = (ev.offsetY + 18 + t.offsetHeight > h ? ev.offsetY - t.offsetHeight - 10 : ev.offsetY + 18) + 'px';
+});
+cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (hover) { hover = null; male(); } });
+cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] }); });
+cv.addEventListener('dblclick', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (n && n.g) rahmen([...n.inst]); else sel.transition().duration(300).call(zoom.scaleBy, 2, [ev.offsetX, ev.offsetY]); });
+
+// ---------- Seitenleiste
+function waehle(w) { wahl = w; neu(); info(); }
+const zeile = (t, n, f) => { const z = el('button', { className: 'zeile' }, el('span', { textContent: t }), el('b', { textContent: n })); z.onclick = f; return z; };
+function liste(titel, items, bau, start = 10) {
+  const k = el('div'), m = el('button', { textContent: 'Show more' }); let z = 0; m.style.marginTop = '10px';
+  const mehr = n => { items.slice(z, z + n).forEach(i => k.append(bau(i))); z += n; m.hidden = z >= items.length; }; mehr(start); m.onclick = () => mehr(30);
+  return [el('h3', { textContent: titel }), k, m];
+}
+const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/' + p.d; const au = p.a.slice(0, 4).map(a => A[a[0]].split(',')[0]).join(', ') + (p.a.length > 4 ? ' et al.' : '');
+  return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
+const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
+const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
+const anw = ps => { const z = new Uint16Array(8); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: 'Applications' }), b, l] : []; };
+const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
+function info() {
+  const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < 8 ? ', filtered by application' : '';
+  if (!wahl) {
+    const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * 1e4 + j; k.set(s, (k.get(s) || 0) + 1); }); });
+    out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line to see the papers behind it.` }));
+    out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
+    out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / 1e4), j = s % 1e4; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
+  } else if (wahl.typ === 'inst') {
+    const ids = new Set(wahl.ids), ps = aktiv.filter(p => p.inst.some(i => ids.has(i))), pa = new Map(), au = new Map(), n = new Map();
+    ps.forEach(p => { p.inst.forEach(i => ids.has(i) && n.set(i, (n.get(i) || 0) + 1)); const q = new Set(); p.paare.forEach(([i, j]) => { if (ids.has(i) !== ids.has(j)) q.add(ids.has(i) ? j : i); }); q.forEach(i => pa.set(i, (pa.get(i) || 0) + 1)); p.a.forEach(([a, st]) => { if (st.some(i => ids.has(i))) au.set(a, (au.get(a) || 0) + 1); }); });
+    const s = S[wahl.ids.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]];
+    out.push(el('h2', { textContent: ids.size > 1 ? `${ids.size} institutes around ${s[0]}` : s[0] }));
+    if (ids.size === 1) out.push(el('p', { textContent: (s[4] ? land.of(s[4]) + '. ' : '') + (s[3] ? 'Placed at the approximate site of the institute.' : 'Placed at city level.') }));
+    const kn = el('div', { className: 'kn' }); if (ids.size > 1) kn.append(el('button', { textContent: 'Zoom in', onclick: () => rahmen(wahl.ids) })); kn.append(el('button', { textContent: 'Clear selection', onclick: () => waehle(null) }));
+    out.push(kn, zahlen([[ps.length, 'papers'], [au.size, 'authors'], [pa.size, 'partners']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
+    const so = m => [...m].sort((x, y) => y[1] - x[1]);
+    if (ids.size > 1) out.push(...liste('Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
+    if (pa.size) out.push(...liste('Most frequent partners', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
+    out.push(...liste('Authors', so(au), ([a, v]) => el('div', { className: 'zeile' }, el('span', { textContent: A[a] }), el('b', { textContent: v })), 6), ...liste('Papers', sortP(ps), paperZ));
+  } else {
+    const a = new Set(wahl.a), c = new Set(wahl.b), ps = aktiv.filter(p => p.paare.some(([i, j]) => a.has(i) && c.has(j) || a.has(j) && c.has(i))); wahl.n = ps.length || 1;
+    const nm = l => { const t = S[l.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]][0]; return l.length > 1 ? `${t} and ${l.length - 1} more` : t; };
+    out.push(el('h2', { textContent: nm(wahl.a) + ' – ' + nm(wahl.b) }), el('p', { textContent: `${pl(ps.length)} in common, ${zr}${fl}` }), el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) })), ...anw(ps), ...liste('Joint papers', sortP(ps), paperZ, 15));
+  }
+  box.replaceChildren(...out);
+}
+// Suche
+const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SN = S.map(s => ohne(s[0])), AN = A.map(ohne);
+$('suche').oninput = () => {
+  const q = ohne($('suche').value.trim()), r = []; if (q.length > 1) {
+    SN.map((n, i) => i).filter(i => SN[i].includes(q)).sort((x, y) => gesamt[y] - gesamt[x]).slice(0, 12).forEach(i => r.push(zeile(S[i][0], gesamt[i], () => { zu(); geheInst(i); })));
+    AN.map((n, i) => i).filter(i => AN[i].includes(q)).slice(0, 8).forEach(a => { const st = [...new Set(P.flatMap(p => p.a.filter(x => x[0] === a).flatMap(x => x[1])))]; if (st.length) r.push(zeile(`${A[a]} (author)`, st.length === 1 ? '1 institute' : st.length + ' institutes', () => { zu(); waehle({ typ: 'inst', ids: st }); rahmen(st, 60); })); });
+    if (!r.length) r.push(el('p', { textContent: 'No match', style: 'padding:8px' }));
+  } $('treffer').replaceChildren(...r);
+};
+const zu = () => { $('treffer').replaceChildren(); $('suche').value = ''; };
+addEventListener('pointerdown', e => { if (!$('suchbox').contains(e.target)) $('treffer').replaceChildren(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { zu(); if (wahl) waehle(null); } });
+
+// ---------- Zeitachse
+for (const y of jahre) { $('von').append(new Option(y, y)); $('bis').append(new Option(y, y)); }
+const jk = d3.rollup(P, v => { const z = new Uint16Array(8); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
+KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t }), el('b')); c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
+  c.onclick = () => { if (AN_K.size === 8) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); if (!AN_K.size) KAT.forEach((_, i) => AN_K.add(i)); } else AN_K.add(k); zeit(von, bis); }; });
+$('alleK').onclick = () => { KAT.forEach((_, i) => AN_K.add(i)); zeit(von, bis); };
+function chips() { const z = new Uint16Array(8); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); $('alleK').hidden = AN_K.size === 8; }
+function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
+const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+let xb, balken = [], strichZ, knoepfe = [];
+function achsePos() {      // Regler und Helligkeit der Balken
+  if (!xb || !strichZ) return; const w = ax.clientWidth, st = xb.step(), x1 = (von - Y0) * st, x2 = (bis - Y0) * st + xb.bandwidth();
+  strichZ.setAttribute('x1', x1); strichZ.setAttribute('x2', x2); [x1, x2].forEach((x, i) => knoepfe[i].setAttribute('cx', Math.max(6, Math.min(w - 6, x))));
+  balken.forEach((g, i) => { const y = Y0 + i; g.style.opacity = y >= von && y <= bis ? 1 : .22; });
+}
+function achse() {
+  const w = ax.clientWidth, H = 92, u = 70; if (!w) return; xb = d3.scaleBand(jahre, [0, w]).paddingInner(.14); balken = []; const o = [], bw = xb.bandwidth(), nur = bw < 40 ? Math.ceil(36 / bw) : 1;
+  const maxJ = Math.max(1, d3.max(jahre, y => d3.sum(jk.get(y) || [], (v, k) => AN_K.has(k) ? v : 0)));
+  for (const y of jahre) { const z = jk.get(y) || [], n = d3.sum(z, (v, k) => AN_K.has(k) ? v : 0);
+    let yy = u; const hh = n / maxJ * (u - 18), g = sv('g', {});
+    z.forEach((v, k) => { if (!v || !AN_K.has(k)) return; const hk = v / maxJ * (u - 18); yy -= hk; g.append(sv('rect', { x: xb(y), y: yy, width: bw, height: hk, style: `fill:var(--k${k})` })); });
+    const t = sv('title', {}); t.textContent = `${y}: ${pl(n)}` + [...z].map((v, k) => v && AN_K.has(k) ? `\n${KAT[k]}: ${v}` : '').join(''); g.append(t); o.push(g); balken.push(g);
+    if (bw > 24 && n) { const z = sv('text', { x: xb(y) + bw / 2, y: u - hh - 5 }); z.textContent = n; o.push(z); }
+    if ((y - Y0) % nur === 0) { const z = sv('text', { x: xb(y) + bw / 2, y: H - 5 }); z.textContent = nur > 1 && bw < 14 ? "'" + String(y).slice(2) : y; o.push(z); } }
+  strichZ = sv('line', { y1: u + 1.5, y2: u + 1.5, style: 'stroke:var(--ink);stroke-width:3' }); knoepfe = [0, 1].map(() => sv('circle', { cy: u + 1.5, r: 6, style: 'fill:var(--ink);stroke:var(--bg);stroke-width:2' }));
+  o.push(strichZ, ...knoepfe);
+  ax.replaceChildren(...o); achsePos();
+}
+const jahrBei = ev => jahre[Math.max(0, Math.min(jahre.length - 1, Math.floor((ev.clientX - ax.getBoundingClientRect().left) / ax.clientWidth * jahre.length)))];
+let zieh = null;
+ax.onpointerdown = ev => { stopp(); ax.setPointerCapture(ev.pointerId); const x = ev.clientX - ax.getBoundingClientRect().left, d1 = Math.abs(x - xb(von)), d2 = Math.abs(x - xb(bis) - xb.bandwidth()), y = jahrBei(ev); zieh = Math.min(d1, d2) < 14 ? (d1 < d2 ? bis : von) : y; if (Math.min(d1, d2) >= 14) zeit(y, y); };
+ax.onpointermove = ev => { if (zieh === null) return; const y = jahrBei(ev), n = [Math.min(y, zieh), Math.max(y, zieh)]; if (n[0] !== von || n[1] !== bis) zeit(...n); };
+ax.onpointerup = ax.onpointercancel = () => zieh = null;
+$('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
+$('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
+$('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
+$('min').onchange = () => { minP = +$('min').value || Infinity; neu(); };
+const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
+const takt = () => 1500 / +$('tempo').value;          // Millisekunden pro Jahr
+function stopp() { clearTimeout(spiel); spiel = null; knopf(false); }
+$('play').onclick = () => {
+  if (spiel) return stopp(); const kum = () => $('modus').value === 'kum'; knopf(true);
+  const s0 = kum() && von < Y1 ? von : Y0; let pause = 0;
+  if (bis >= Y1) { zeit(s0, s0); pause = takt(); } else if (!kum() && von !== bis) { zeit(bis, bis); pause = takt(); }
+  const weiter = () => { if (bis >= Y1) return stopp(); const t = takt(); zeit(kum() ? von : bis + 1, bis + 1); spiel = setTimeout(weiter, t); };
+  spiel = setTimeout(weiter, pause);
+};
+$('tempo').onchange = () => { try { localStorage.setItem('smos-tempo', $('tempo').value); } catch (e) {} };
+try { const t = localStorage.getItem('smos-tempo'); if (t && [...$('tempo').options].some(o => o.value === t)) $('tempo').value = t; } catch (e) {}
+$('modus').onchange = () => { stopp(); if ($('modus').value === 'jahr') zeit(bis, bis); else zeit(Y0, bis); };
+const roA = new ResizeObserver(achse);
+
+// ---------- Legende, Methode, Start
+const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers, slices = applications</div><div><span style="width:46px;text-align:center">+12</span>more institutes in the cluster</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
+const genau = d3.sum(S, s => s[3]);
+$('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
+leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
+const themaNeu = () => { leseFarben(); male(); };
+const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themaNeu); document.fonts?.ready.then(male);
+const start = d => { if (d?.kat?.length) { AN_K.clear(); d.kat.forEach(k => AN_K.add(k)); } if (d && d.von) { zeit(d.von, d.bis); } else zeit(Y0, Y1); roK.observe($('karte')); roA.observe(ax); };
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ von, bis, kat: [...AN_K] })); if (hot?.ready) hot.ready(start); else start(hot?.data);
+window.__karte = { zustand: () => ({ T, L, N, E, WE, aktiv, wahl }), waehle, zeit, S, P };
+})();

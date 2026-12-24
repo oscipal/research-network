@@ -1,0 +1,470 @@
+ARGANS, Plymouth|50.4150|-4.1100|argans
+Université Cadi Ayyad, Marrakesch|31.6460|-8.0200|cadi ayyad, marrak
+Zenithal Blue Technologies|41.4030|2.1340|zenithal
+NASA Goddard Institute for Space Studies, New York|40.8055|-73.9655|goddard institute for space
+IGE / LGGE, Grenoble|45.1940|5.7620|cnes, (institut des geo|lthe)
+Airbus Defence and Space, Madrid|40.4590|-3.6050|construcciones aeronauticas
+IFREMER, Toulon|43.1040|5.8890|(ifremer|exploitation de la mer).*(toulon|seyne)
+National Oceanography Centre, Liverpool|53.4050|-2.9690|national oceanogr.*liverpool
+LERMA, Observatoire de Paris|48.8365|2.3365|\blerma\b|rayonnement et de la mati
+Sun Yat-sen University, Zhuhai|22.3480|113.5870|(sun yat.*zhuhai)|zhuhai.*sun yat
+Ocean University of China, Sanya|18.2520|109.5120|sanya oceanographic
+Indian Institute of Technology Delhi|28.5450|77.1930|indian institute of technology.*delhi
+IIT Roorkee / National Institute of Hydrology|29.8650|77.8960|roorkee
+Indian Institute of Technology Kanpur|26.5120|80.2330|kanpur
+Texas A&M University–Corpus Christi|27.7130|-97.3240|corpus christi
+Texas A&M International University, Laredo|27.5730|-99.4350|laredo
+Yunnan Institute of Water Resources and Hydropower|25.0400|102.7100|yunnan institute of water
+Nanjing University of Information Science and Technology|32.2060|118.7170|nanjing univ[a-z.]* of information|nuist
+Hohai University|32.0570|118.7560|hohai
+Chongqing Inst. of Green and Intelligent Technology, CAS|29.7900|106.5400|chongqing institute of green
+KIT Campus Alpin, Garmisch-Partenkirchen|47.4760|11.0620|karlsruhe.*(garmisch|ifu)|imk.ifu
+Max-Planck-Institut für Biogeochemie|50.9100|11.5670|max planck.*biogeo
+CESBIO|43.5609|1.4757|cesbio|etudes? spati?ales? de la b|spatial.*biosph|spatiales? (pour|et) la biosphere|biosphere from space
+ESA-ESTEC, Noordwijk|52.2180|4.4200|estec|european space res.*tech|europ\. space res|(space agency|\besa\b).*(noordw|netherlands)|earth observation programmes.*netherlands|(technical|earth observation) directorate, netherlands
+ESA-ESRIN, Frascati|41.8270|12.6740|esrin|(space agency|\besa\b).*(frascati|italy)
+ESA-ESAC, Villafranca|40.4440|-3.9530|\besac\b|european space astronomy|(space agency|\besa\b).*(madrid|villanueva|villafranca|spain)
+ESA, Paris|48.8485|2.3040|(space agency|\besa\b).*(paris|france)
+ESA-ECSAT, Harwell|51.5790|-1.3080|ecsat|(european space agency|\besa\b).*(harwell|didcot|united kingdom)
+NASA Jet Propulsion Laboratory|34.2013|-118.1714|jet propulsion|\bjpl\b
+NASA Goddard Space Flight Center|38.9917|-76.8400|goddard|gsfc|nasa.*greenbelt|global modeling and assimilation
+Caltech|34.1377|-118.1253|california institute of technology|caltech
+NASA Langley Research Center|37.0860|-76.3800|langley
+NASA Marshall Space Flight Center|34.6460|-86.6730|marshall space|global hydrology and climate|short.term prediction
+NASA Ames Research Center|37.4090|-122.0640|ames research center
+NASA Headquarters|38.8830|-77.0163|nasa h(eadquarters|q)|nasa.*washington
+IFREMER, Brest|48.3590|-4.5630|ifremer|oceanographie physique et spatiale|\blops\b
+IFREMER, Toulon|43.1040|5.8890|ifremer.*(toulon|seyne)
+LOCEAN, Sorbonne Université / IPSL|48.8462|2.3560|locean|oceanographie et du climat|oceanography and climate
+LATMOS|48.8050|2.0700|latmos|service d'aeronomie|atmospheres?,? milieux
+LMD (IPSL)|48.7130|2.2080|meteorologi(e|que) dynamique
+LSCE, Gif-sur-Yvette|48.7090|2.1490|\blsce\b|sciences du climat et de l
+LEGOS, Toulouse|43.5590|1.4810|legos|geophysique et oceanographie spatiales|geophysics and.*space oceanography
+GET, Toulouse|43.5600|1.4790|geosciences environnement toulouse
+CNES, Toulouse|43.5590|1.4830|\bcnes\b|national d.? ?etudes spatiales|french space agency
+CNRM, Météo-France|43.5750|1.3790|cnrm|meteo france|meteofrance|recherches meteorologiques
+CERFACS|43.5650|1.4750|cerfacs
+Laboratoire d'Aérologie, Toulouse|43.5630|1.4740|laboratoire d.aerologie
+Observatoire Midi-Pyrénées / IRAP|43.5605|1.4800|observatoire midi|\birap\b|astrophysique de toulouse
+Airbus Defence and Space, Toulouse|43.5450|1.4970|(airbus|astrium|alcatel|matra).*toulouse
+Thales Alenia Space, Toulouse|43.5370|1.3750|thales.*(toulouse|france)
+Airbus Defence and Space, Madrid|40.4590|-3.6050|(airbus|eads|\bcasa\b|astrium).*(spain|madrid)
+Collecte Localisation Satellites (CLS)|43.5470|1.4860|collecte localisation|\bcls\b
+INRAE Bordeaux (ISPA)|44.7880|-0.5770|\binrae?\b.*(bordeaux|ornon)|\bispa\b|\bephyse\b|recherche agronomique.*(bordeaux|ornon)
+INRAE Avignon (EMMAH)|43.9140|4.8780|emmah|\binrae?\b.*avignon|recherche agronomique.*avignon|climat, sol et environnement
+IGE / LGGE, Grenoble|45.1940|5.7620|geosciences de l.environnement|\blgge\b|glaciologie|\bige\b|\blthe\b|transferts en hydrologie
+IMS, Université de Bordeaux|44.8080|-0.5920|laboratoire ims|\bims\b.*bordeaux|integration.*materiau
+LERMA, Observatoire de Paris|48.8365|2.3365|lerma|observatoire de paris|paris observatory
+Estellus|48.8720|2.3420|estellus
+ACRI-ST|43.6170|7.0560|acri.st
+OceanDataLab|48.3680|-4.6170|oceandatalab
+OceanScope|48.3850|-4.4900|oceanscope
+Mercator Ocean|43.5480|1.4960|mercator
+IEEC / UPC, Barcelona|41.3890|2.1130|polit[a-z]*cnica de catalu|\bupc\b|polytechnic.* of catalonia|technical university of catalonia|catalonia polytechnic
+ICM-CSIC / Barcelona Expert Centre|41.3850|2.1960|ciencie?s del mar.*(barcelona|csic|spain)|marine sciences?.*(csic|barcelona)|barcelona expert|smos.bec|\bbec\b|\bicm\b
+ICE-CSIC / IEEC, Barcelona|41.5010|2.1090|ciencies de l.espai|space sciences.*(csic|ieec|barcelona)|estudis espacials|space studies of catalonia
+isardSAT, Barcelona|41.4100|2.2250|isardsat.*(spain|barcelona|catal)|isardsat$
+isardSAT, Guildford|51.2400|-0.5900|isardsat.*(kingdom|guildford)
+Zenithal Blue Technologies|41.4030|2.1340|zenithal
+Universitat de València|39.5130|-0.4240|(univ[a-z.]* (de |of )?valencia)|valencia university|image processing lab|climatology from satellites
+Universitat Politècnica de València|39.4810|-0.3430|polit[a-z]*cnica de valencia|polytechnic.* of valencia|technical university of valencia
+Observatori de l'Ebre|40.8210|0.4940|observatori de l.ebre|ebro observatory
+Universidad de Salamanca|40.9610|-5.6680|salamanca|hispano.?luso
+IMEDEA (CSIC-UIB), Mallorca|39.6670|2.7300|imedea|imedia|mediterrani d.estudis|mediterranean institute for advanced
+Universidad de Alcalá|40.5120|-3.3490|alcala
+CSIC-CIDE, Valencia|39.4950|-0.4630|desertifica
+Deimos|40.6050|-3.7100|deimos
+Finnish Meteorological Institute|60.2035|24.9610|finnish meteorolog|\bfmi\b
+Aalto University|60.1867|24.8277|aalto|helsinki univ[a-z.]* of tech|\btkk\b
+Alfred Wegener Institute|53.5330|8.5800|alfred wegener|\bawi\b
+Universität Bremen|53.1060|8.8530|universi[a-z]* (of )?bremen|bremen univ
+Jacobs University Bremen|53.1680|8.6500|jacobs univ
+Universität Hamburg|53.5670|9.9750|(universi[a-z]* (of )?|cen,? )hamburg|meereskunde|klimacampus|hamburg univ
+Max-Planck-Institut für Meteorologie|53.5680|9.9740|max planck.*meteorolog
+Max-Planck-Institut für Biogeochemie|50.9100|11.5670|max planck.*biogeo
+Helmholtz-Zentrum Hereon, Geesthacht|53.4050|10.4260|geesthacht|hereon
+BSH, Hamburg|53.5470|9.9660|seeschiff|maritime and hydrographic
+Forschungszentrum Jülich|50.9050|6.4110|julich|juelich
+DLR, Oberpfaffenhofen|48.0850|11.2790|\bdlr\b|german aerospace|luft und raumfahrt
+GFZ Potsdam|52.3810|13.0650|\bgfz\b|german research centre for geosc|geoforschungs
+UFZ Leipzig|51.3530|12.4310|\bufz\b|centre for environmental research
+Universität Bonn|50.7270|7.0870|univ[a-z.]* (of )?bonn
+Ludwig-Maximilians-Universität München|48.1508|11.5800|ludwig maximilian|\blmu\b|university of munich
+Karlsruher Institut für Technologie|49.0950|8.4320|karlsruhe
+Technische Universität Wien|48.1990|16.3700|vienna univ[a-z.]* of tech|tech[a-z]*,? univ[a-z]*,? (of )?(wien|vienna)|\btu wien\b|photogrammetry (and|&) remote sensing.*vienna
+WSL, Birmensdorf|47.3610|8.4550|\bwsl\b|forest, snow
+GAMMA Remote Sensing|46.9310|7.5000|gamma remote
+ETH Zürich|47.3764|8.5480|\beth\b|swiss federal institute of technology.*zurich
+MeteoSchweiz|47.4500|8.5630|meteoswiss|meteoschweiz
+Universität Bern|46.9500|7.4380|univ[a-z.]* (of )?bern\b
+DTU, Lyngby|55.7860|12.5240|technical univ[a-z.]* of denmark|\bdtu\b|danish national space
+Universität Kopenhagen|55.6800|12.5720|copenhagen k|univ[a-z.]* of copenhagen
+Danish Meteorological Institute|55.7150|12.5620|danish meteorolog|\bdmi\b
+NERSC, Bergen|60.3830|5.3320|nansen environmental and|nansen center|\bnersc\b
+Nansen Centre, St. Petersburg|59.9420|30.2550|nansen international
+Norwegian Meteorological Institute|59.9430|10.7210|norwegian meteorolog
+Norwegian Polar Institute|69.6500|18.9580|norwegian polar
+NILU, Kjeller|59.9760|11.0480|\bnilu\b|norwegian institute for air
+UiT Tromsø|69.6800|18.9710|arctic univ|univ[a-z.]* (of )?tromso|\buit\b
+SMHI, Norrköping|58.5800|16.1500|\bsmhi\b|swedish meteorolog
+ECMWF, Reading|51.4190|-0.9490|ecmwf|medium.range
+University of Reading|51.4410|-0.9410|reading
+University of Bristol|51.4584|-2.6030|univ[a-z.]* of bristol|wemrc
+Met Office, Exeter|50.7270|-3.4750|met office
+National Oceanography Centre, Southampton|50.8920|-1.3940|national oceanogr.*(southampton|kingdom)|southampton oceanogr|univ[a-z.]* of southampton
+National Oceanography Centre, Liverpool|53.4050|-2.9690|national oceanogr.*liverpool
+UCL / MSSL|51.5246|-0.1340|univ[a-z.]* college london|\bucl\b
+KU Leuven|50.8640|4.6790|leuven
+Ghent University|51.0530|3.7090|(ghent|gent) univ|universi[a-z]* (of )?(ghent|gent)
+Royal Meteorological Institute of Belgium|50.7970|4.3590|royal meteorological institute of belg
+Vrije Universiteit Amsterdam|52.3340|4.8660|vrije univ|vu univ|vu amsterdam|free university of amsterdam
+VanderSat / Transmissivity / Planet, Haarlem|52.3810|4.6370|vandersat|transmissivity|planet, wilhel|planet labs
+TU Delft|52.0020|4.3700|delft univ|university delft|tu delft
+IHE Delft|52.0070|4.3560|ihe delft|unesco.ihe
+Universiteit Twente (ITC)|52.2240|6.8850|twente|\bitc\b
+KNMI, De Bilt|52.1010|5.1780|knmi|royal netherlands meteor
+Wageningen University|51.9850|5.6630|wageningen|alterra
+Universiteit Utrecht|52.0850|5.1750|utrecht univ
+Deltares|52.0830|5.1700|deltares
+NIOZ, Texel|53.0020|4.7890|nioz|royal netherlands institute for sea
+Joint Research Centre, Ispra|45.8100|8.6300|joint research cent|\bjrc\b|ispra
+CNR-IRPI, Perugia|43.1090|12.3560|geo.?hydrological|\birpi\b|protezione idrogeo
+CNR-IFAC, Firenze|43.8170|11.2020|\bifac\b|nello carrara|applied physics.*(cnr|national research|florence|firenze)
+CNR-IMAA, Tito Scalo|40.6010|15.7230|\bimaa\b|environmental analysis
+CNR-ISMAR, Roma|41.8420|12.6460|\bismar\b|marine sciences.*(cnr|italy|national research)|scienze marine
+CNR-ISAC, Roma|41.8420|12.6480|\bisac\b|atmospheric sciences? and climate
+CNR-IBIMET / IBE|43.8170|11.2020|biometeo|bioeconomy
+Sapienza Università di Roma|41.9030|12.5130|sapienza|la sapienza
+Università di Roma Tor Vergata|41.8520|12.6350|tor vergata
+Politecnico di Milano|45.4780|9.2270|milano?.*polit|polit[a-z]*.*milan
+CIMA Research Foundation|44.3110|8.4530|cima research|cima foundation|centro internazionale in monitoraggio
+Serco Italia|41.8130|12.6750|serco
+Russian Space Research Institute (IKI)|55.6560|37.5330|space research institute.*russia
+IWEP SB RAS, Barnaul|53.3400|83.7700|water and environmental problems|barnaul
+Kirensky Institute of Physics, Krasnojarsk|55.9890|92.7700|kirensky
+Marine Hydrophysical Institute, Sewastopol|44.6160|33.5150|marine hydrophysical
+Russian State Hydrometeorological University|59.9300|30.4170|hydrometeorological univ
+Shirshov Institute of Oceanology|55.6830|37.5670|shirshov
+Arctic and Antarctic Research Institute|59.9420|30.2350|arctic and antarctic research institute
+USDA-ARS Hydrology and Remote Sensing Lab, Beltsville|39.0290|-76.9240|(hydrology (&|and) remote sensing lab|hydrology lab.*(usda|beltsville|agric)|(usda|agric).*(beltsville|belstville)|water management research)
+USDA-ARS Southeast Watershed Lab, Tifton|31.4750|-83.5270|southeast watershed|tifton
+USDA-ARS Southwest Watershed, Tucson|32.2540|-110.9490|southwest watershed
+USDA-ARS Boise (Northwest Watershed)|43.6000|-116.1800|northwest watershed|(usda|agric).*boise
+USDA-ARS El Reno (Grazinglands)|35.5600|-98.0300|grazinglands
+NOAA-NESDIS / STAR, College Park|38.9720|-76.9240|nesdis|satellite applications and research|noaa star|noaa.*(college park|camp springs)
+NOAA-NCEP, College Park|38.9721|-76.9245|\bncep\b|environmental (modeling|prediction).*(md|college park|camp)|climate prediction center
+NOAA AOML, Miami|25.7340|-80.1620|\baoml\b|atlantic oceanographic
+NOAA PMEL, Seattle|47.6860|-122.2570|pacific marine
+NOAA ESRL, Boulder|39.9910|-105.2610|earth system research lab|(noaa|cires).*boulder
+NCAR, Boulder|39.9780|-105.2750|\bncar\b|center for atmospheric research
+NSIDC / CIRES, University of Colorado Boulder|40.0100|-105.2440|nsidc|snow and ice data|univ[a-z.]* of colorado|colorado univ|\bcires\b
+George Mason University / COLA|38.8310|-77.3080|george mason|ocean.land.atmosphere
+City University of New York (CREST)|40.8200|-73.9500|city univ[a-z.]* of new york|city college of new york|\bcuny\b|crest\b
+University of Maryland, College Park|38.9860|-76.9430|univ[a-z.]* of maryland(?!.*(baltimore|cambridge|environmental science))|\bessic\b
+University of Maryland, Baltimore County|39.2540|-76.7120|maryland.*baltimore|\bumbc\b|goddard earth sciences tech
+Science Systems and Applications (SSAI)|38.9690|-76.8630|science systems and app|\bssai\b
+Universities Space Research Association|39.2100|-76.8600|universities space research
+SAIC / Leidos|38.9500|-77.3600|\bsaic\b|science applications international|leidos
+Massachusetts Institute of Technology|42.3601|-71.0942|massachusetts inst|\bmit\b
+Woods Hole Oceanographic Institution|41.5250|-70.6720|woods hole
+Princeton University|40.3440|-74.6510|princeton
+Columbia University / Lamont-Doherty|41.0040|-73.9090|columbia univ|lamont
+University of Southern California|34.0220|-118.2850|univ[a-z.]* of southern calif
+UC Los Angeles|34.0690|-118.4450|california,? los angeles|\bucla\b
+UC Santa Barbara|34.4140|-119.8490|california,? santa barbara|\bucsb\b
+UC San Diego / Scripps|32.8660|-117.2540|scripps|california,? san diego
+UC Berkeley|37.8720|-122.2590|california,? berkeley
+UC Irvine|33.6410|-117.8440|california,? irvine
+UC Davis|38.5380|-121.7620|california,? davis
+Remote Sensing Systems, Santa Rosa|38.4410|-122.7150|remote sensing systems
+Earth and Space Research, Seattle|47.6610|-122.3130|earth (and|&) space research
+University of Washington / APL|47.6550|-122.3080|univ[a-z.]* of washington
+Texas A&M University|30.6190|-96.3390|texas a ?(&|and) ?m
+University of Texas at Austin|30.2850|-97.7360|univ[a-z.]* of texas(?!.*(dallas|arlington|san antonio|el paso))
+Ohio State University|40.0020|-83.0160|ohio state
+University of Michigan|42.2780|-83.7380|univ[a-z.]* of michigan
+Michigan State University|42.7020|-84.4820|michigan state
+Oregon State University|44.5640|-123.2790|oregon state
+Oak Ridge National Laboratory|35.9310|-84.3100|oak ridge
+Naval Research Laboratory, Stennis|30.3630|-89.6000|naval (research|oceanographic).*(stennis|39529|, ms)
+Naval Research Laboratory, Washington|38.8200|-77.0250|naval research lab
+Mississippi State University|33.4550|-88.7900|mississippi state
+Penn State University|40.7980|-77.8600|pennsylvania state|penn state
+Florida State University / COAPS|30.4270|-84.3220|florida state univ|\bcoaps\b
+U.S. Army Cold Regions Lab (CRREL), Hanover|43.7220|-72.2720|crrel|cold regions research and eng.*(hanover|united states)
+Virginia Tech|37.2280|-80.4230|virginia tech|virginia polytech
+University of Hawaii|21.2980|-157.8170|univ[a-z.]* of hawai
+University of Alabama in Huntsville|34.7250|-86.6400|alabama.*huntsville
+Bigelow Laboratory for Ocean Sciences|43.8600|-69.5780|bigelow
+Joint Typhoon Warning Center, Pearl Harbor|21.3550|-157.9500|typhoon warning
+Environment and Climate Change Canada, Toronto|43.7810|-79.4680|environment (and climate change )?canada(?!.*(dorval|montreal|saskatoon|sasktoon|vancouver|victoria|gatineau|quebec|, qc|winnipeg|edmonton|ottawa|halifax|dartmouth))|climate research division|canadian ice service.*toronto
+Environment and Climate Change Canada, Dorval|45.4730|-73.7440|environment (and climate change )?canada.*(dorval|montreal|, qc)|meteorological research division
+Environment and Climate Change Canada, Saskatoon|52.1320|-106.6340|environment (and climate change )?canada.*(saskatoon|sasktoon)
+Agriculture and Agri-Food Canada, Ottawa|45.3870|-75.7080|agri.?food canada(?!.*(saskatoon|winnipeg|lethbridge|morden|quebec|swift))
+Agriculture and Agri-Food Canada, Winnipeg|49.8070|-97.1330|agri.?food canada.*(winnipeg|morden)
+Université de Sherbrooke (CARTEL)|45.3780|-71.9280|sherbrooke|\bcartel\b
+Université du Québec à Trois-Rivières|46.3470|-72.5770|trois.rivieres
+University of Guelph|43.5320|-80.2260|guelph
+University of Manitoba|49.8090|-97.1330|univ[a-z.]* of manitoba
+University of Saskatchewan|52.1330|-106.6310|univ[a-z.]* of saskatchewan
+McGill University|45.5050|-73.5770|mcgill
+Bedford Institute of Oceanography|44.6820|-63.6120|bedford inst
+Monash University|-37.9110|145.1340|monash
+University of Melbourne|-37.7980|144.9610|univ[a-z.]* of melbourne
+CSIRO Hobart|-42.8870|147.3380|csiro.*hobart|commonwealth scientific.*hobart
+CSIRO Canberra|-35.2750|149.1130|csiro|commonwealth scientific
+Bureau of Meteorology, Melbourne|-37.8200|144.9500|bureau of meteorology
+UNSW Sydney|-33.9170|151.2310|univ[a-z.]* of new south wales|unsw
+University of Technology Sydney|-33.8840|151.2010|univ[a-z.]* of technology,? sydney
+University of Newcastle, Australien|-32.8920|151.7040|univ[a-z.]* of newcastle.*australia
+Aerospace Information Research Institute, CAS (inkl. RADI/IRSA)|40.0040|116.3780|aerospace information research|\bradi\b|institute of remote sensing (and digital earth|applications)|remote sensing and digital earth|state key laboratory of remote sensing science(?!.*normal)
+National Space Science Center, CAS|40.0640|116.2740|national space science cent|space science and applied research|\bcssar\b|microwave remote sensing.*chinese academy|center for space science.*chin
+IGSNRR, CAS|40.0010|116.3830|geographic(al)? sciences? and natural resources
+Institute of Tibetan Plateau Research, CAS|40.0020|116.3850|tibetan plateau research|tibetan plateau earth
+Institute of Atmospheric Physics, CAS|39.9750|116.3670|atmospheric physics.*chinese academy
+Northwest Institute of Eco-Environment, CAS, Lanzhou|36.0480|103.8560|northwest institute of eco|cold and arid regions|\bcareeri\b|chinese academy.*lanzhou
+Northeast Institute of Geography, CAS, Changchun|43.9980|125.4000|northeast institute of geog
+South China Sea Institute of Oceanology, CAS|23.0990|113.2970|south china sea inst
+Institute of Oceanology, CAS, Qingdao|36.0550|120.3400|institute of oceanology.*(qingdao|chinese)
+Nanjing Institute of Geography and Limnology, CAS|32.0590|118.8010|geography (and|&) limnology
+Xinjiang Institute of Ecology and Geography, CAS|43.8560|87.5670|xinjiang institute of ecol
+University of Chinese Academy of Sciences|39.9080|116.2480|univ[a-z.]* of (the )?chinese academy|graduate univ
+Beijing Normal University|39.9620|116.3660|beijing normal
+Tsinghua University|40.0030|116.3270|tsinghua
+Peking University|39.9900|116.3060|peking univ
+China Agricultural University|40.0050|116.3560|china agricultural univ
+China Meteorological Administration, Peking|39.9480|116.3300|china meteorological admin|national (satellite meteorological|meteorological center|climate center)|chinese academy of meteorolog|fengyun
+National Satellite Ocean Application Service|39.9560|116.3400|national satellite ocean
+Chinese Academy of Agricultural Sciences|39.9630|116.3310|chinese academy of agric
+China Institute of Water Resources and Hydropower Research|39.9280|116.3050|water resources and hydropower research
+Capital Normal University|39.9310|116.3050|capital normal
+China University of Geosciences, Wuhan|30.5230|114.3990|china univ[a-z.]* of geosciences.*wuhan
+China University of Geosciences, Peking|39.9930|116.3470|china univ[a-z.]* of geosciences
+China University of Mining and Technology|34.2150|117.1420|univ[a-z.]* of mining (and|&) tech(?!.*beijing)
+Wuhan University|30.5390|114.3600|wuhan univ[a-z.]*\b(?! of)|surveying,? mapping,? and remote sensing|liesmars
+Huazhong University of Science and Technology|30.5130|114.4130|huazhong univ|multi.?spectral information processing
+Hohai University|32.0570|118.7560|hohai
+Nanjing University|32.0570|118.7790|nanjing univ[a-z.]*\b(?! of)
+Nanjing University of Information Science and Technology|32.2060|118.7170|nanjing univ[a-z.]* of information|nuist
+Nanjing Normal University|32.1070|118.9130|nanjing normal
+Ocean University of China|36.1620|120.4950|ocean univ[a-z.]* of china
+First Institute of Oceanography, Qingdao|36.1300|120.4700|first institute of ocean
+Second Institute of Oceanography, Hangzhou|30.2800|120.1300|second institute of ocean|satellite ocean environment dynamics
+Laoshan Laboratory / QNLM, Qingdao|36.3700|120.6700|laoshan|qingdao national lab|pilot national lab
+Southwest University, Chongqing|29.8200|106.4200|southwest univ[a-z.]*\b(?! of)|jinfo
+Univ. of Electronic Science and Technology of China|30.7490|103.9320|electronic science and tech
+Lanzhou University|36.0480|103.8600|lanzhou univ[a-z.]*\b(?! of)
+Sun Yat-sen University|23.0980|113.2980|sun yat
+Chang'an University|34.2300|108.9500|chang.?an univ
+Shandong University of Science and Technology|35.9990|120.1240|shandong univ[a-z.]* of science
+Southern Marine Laboratory (Guangdong)|22.3500|113.5900|southern marine
+Shanghai Ocean University|30.8870|121.9000|shanghai ocean
+The University of Tokyo|35.7127|139.7620|univ[a-z.]* of tokyo|tokyo univ[a-z.]*$
+JAXA, Tsukuba|36.0650|140.1290|jaxa|japan aerospace
+JAMSTEC, Yokosuka|35.3190|139.6500|jamstec|marine.earth science
+Seoul National University|37.4600|126.9520|seoul national univ
+KIOST|35.0750|129.0830|kiost|korea (institute of ocean|ocean res)|korea institute of ocean
+Korea Polar Research Institute|37.3700|126.6500|korea polar
+UNIST, Ulsan|35.5730|129.1900|ulsan
+Sungkyunkwan University|37.2940|126.9750|sungkyunkwan
+Hanyang University|37.5570|127.0450|hanyang
+ISRO Space Applications Centre, Ahmedabad|23.0260|72.5170|space applications cent
+National Remote Sensing Centre (ISRO), Hyderabad|17.4720|78.4440|national remote sensing cent
+National Institute of Oceanography, Goa|15.4570|73.8020|institute of oceanography.*(goa|india)|\bnio\b.*india
+IITM, Pune|18.5370|73.8050|\biitm\b.*india|institute of tropical meteorology
+INCOIS, Hyderabad|17.5510|78.4020|incois|ocean information
+IISc Bangalore|13.0170|77.5660|indian institute of science(?! edu)|\biisc\b
+CONAE, Argentinien|-31.5250|-64.4630|\bconae\b|comision nacional de actividades
+IAFE (CONICET-UBA), Buenos Aires|-34.5410|-58.4420|\biafe\b|astronomia y fisica del espacio
+CIMA / IFAECI (CONICET-UBA), Buenos Aires|-34.5418|-58.4400|\bcima\b.*argentina|investigaciones del mar y la atm|ifaeci
+INPE, São José dos Campos|-23.2080|-45.8610|\binpe\b|pesquisas espaciais|national institute for space research
+Universidade Federal de Alagoas (LAPIS)|-9.5550|-35.7750|alagoas
+Universidade Federal de Santa Maria|-29.7200|-53.7150|santa maria
+Universidade de Brasília|-15.7630|-47.8700|brasilia
+Université Cadi Ayyad, Marrakesch|31.6460|-8.0200|cadi ayyad
+UM6P, Ben Guerir|32.2200|-7.9360|mohammed vi poly|\bum6p\b
+King Abdullah Univ. of Science and Technology|22.3090|39.1040|kaust|king abdullah
+IRD, Montpellier (HydroSciences)|43.6450|3.8690|hydrosciences|\bird\b.*montpellier
+CNRS LACy, La Réunion|-20.9010|55.4840|\blacy\b|la reunion
+University of Tehran|35.7030|51.3950|univ[a-z.]* of tehran
+K.N. Toosi University of Technology|35.7640|51.4110|toosi
+Polish Academy of Sciences, Lublin|51.2280|22.6370|agrophysics
+Space Research Centre PAS (CBK), Warschau|52.1880|21.0620|space research cent.*pol|\bcbk\b
+Argonne National Laboratory|41.7130|-87.9820|argonne
+Khalifa University / Masdar Institute|24.4330|54.6160|masdar|khalifa univ
+Universität Wien|48.2130|16.3600|univ[a-z.]* (of )?(vienna|wien)
+Universidad de Buenos Aires|-34.5997|-58.3730|univ[a-z.]* de buenos aires|univ[a-z.]* of buenos aires
+Instituto de Hidrología de Llanuras, Azul|-36.7680|-59.8800|hidrologi.* de llanuras
+Universidad Nacional de San Luis (IMASL)|-33.3000|-66.3300|san luis
+Australian National University|-35.2777|149.1185|australian national univ
+Flinders University / Airborne Research Australia|-35.0230|138.5710|flinders|airborne research australia
+UCLouvain|50.6690|4.6150|catholique de louvain|earth and life institute|uclouvain
+Université d'Abomey-Calavi|6.4170|2.3410|abomey.calavi|\buac\b
+IRHOB, Cotonou|6.3530|2.4330|irhob|halieutiques et oceano
+UNSTIM, Abomey|7.1830|1.9910|unstim
+Universidade Federal de Pernambuco|-8.0510|-34.9510|univ[a-z.]* federal de pernambuco|cidade universitaria.*recife
+Universidade Federal da Bahia|-13.0020|-38.5080|univ[a-z.]* (of|da) bahia
+Universidade Federal do Rio Grande do Sul|-30.0330|-51.2190|rio grande do sul|state of rio grande
+Cemaden, São José dos Campos|-23.1570|-45.7920|centro nacional de monitoramento|national center for monitoring
+INSA, Campina Grande|-7.2500|-35.9500|\binsa\b
+Memorial University of Newfoundland|47.5738|-52.7329|memorial univ
+University of Waterloo|43.4723|-80.5449|univ[a-z]* ?of ?waterloo
+Centre d'études nordiques / Université Laval|46.7817|-71.2747|etudes nordiques|univ[a-z.]* laval|takuvik
+University of Toronto Mississauga|43.5480|-79.6630|toronto,? miss
+University of Calgary|51.0780|-114.1300|univ[a-z.]* of calgary
+University of Alberta|53.5230|-113.5260|univ[a-z.]* of alberta
+Zhejiang University|30.2640|120.1230|zhejiang univ
+National University of Defense Technology|28.2230|112.9930|national univ[a-z.]* of def|software engineering for complex
+China Academy of Space Technology, Xi'an|34.1500|108.8800|(academy of space tech|space radio tech).*xi.?an
+China Academy of Space Technology, Peking|40.0720|116.2570|academy of space tech|institute of remote sensing satellite
+CMEFC / National Marine Environmental Forecasting Center|39.9550|116.3380|marine environmental forecast
+Chengdu University of Information Technology|30.5800|103.9860|chengdu univ[a-z.]* of info
+Joint Center for Global Change Studies, Peking|39.9615|116.3655|global change studies
+Henan University|34.8180|114.3070|henan univ
+Zhengzhou University|34.8170|113.5360|zhengzhou univ|provincial.*zhengzhou.*geo.?info
+Fudan University|31.2980|121.5000|fudan univ
+Institute of Mountain Hazards and Environment, CAS|30.6300|104.0700|mountain hazards
+Beijing Institute of Applied Meteorology|39.9600|116.3000|applied meteorology.*beijing
+MNR Key Lab of Space Ocean Remote Sensing, Peking|39.9561|116.3402|space ocean remote sensing
+Guangzhou Institute of Geography|23.1000|113.3300|guangzhou institute of geog|utilization of remote sensing|guangdong open lab
+Changsha University of Science and Technology|28.0670|113.0080|changsha univ
+Hunan Meteorological Service, Changsha|28.1100|112.9900|hunan.*meteorolog
+Jilin Jianzhu University|43.8200|125.4100|jilin jianzhu
+Chinese Academy of Sciences (ohne Institutsangabe)|39.9130|116.3310|^chinese academ[a-z]* of sciences?, beijing|chinses academy
+Inner Mongolia Normal University|40.8100|111.7000|inner mongolia (normal|key)|mongolian plateau
+Technion / Third Institute of Oceanography, Xiamen|24.4400|118.0900|third institute of ocean
+Yellow River Delta Research Station, Dongying|37.7600|118.9800|yellow river estuary
+Forschungszentrum Jülich|50.9050|6.4110|agrosphere
+Alfred Wegener Institute|53.5330|8.5800|alfredwegener
+FastOpt / The Inversion Lab, Hamburg|53.5530|9.9500|fastopt|inversion lab
+GEUS, Kopenhagen|55.6880|12.5780|geological survey of denmark
+IEEC / UPC, Barcelona|41.3890|2.1130|polit.{0,3}[a-z`]*.? de catal|signal theory and comm.*barcelona|politec. de catal|estud. espacials|estudis espacials
+ICM-CSIC / Barcelona Expert Centre|41.3850|2.1960|cienci.?e?s del mar.*(barcelona|cmima)|ciences del mar
+ICE-CSIC / IEEC, Barcelona|41.5010|2.1090|ciencies del.?espai|ice.csic
+Universitat de València|39.5130|-0.4240|(thermodynamics|termodinamica).*valencia|uv.ers|albavalor
+CSIC-CIDE, Valencia|39.4950|-0.4630|cide.csic
+UTM-CSIC, Barcelona|41.3851|2.1961|tecnologia marina
+Universitat Autònoma de Barcelona|41.5010|2.1060|autonom[ao]u?s? (univ[a-z]* )?(of|de) barcelona|\bcreaf\b|ecological research and forestry
+Universidad de Salamanca|40.9610|-5.6680|cartografica y del terreno
+ICFO, Castelldefels|41.2750|1.9880|\bicfo\b|ciencies fotoniques
+CDTI, Madrid|40.4400|-3.6900|\bcdti\b
+Universidad de Alicante|38.3850|-0.5130|alicante
+Bahir Dar University|11.5970|37.3960|bahir dar
+Harp Technologies|60.1840|24.8130|harp tech
+IFREMER, Brest|48.3590|-4.5630|(institut f?ran[a-z]*|instit).*exploitation de la mer(?!.*seyne)
+LATMOS|48.8050|2.0700|\bcetp\b|environ[a-z.]* (t\.|terr)|service d.? ?aeronomie|environnements t
+OceanScope|48.3850|-4.4900|ocean ?o?scope
+LOCEAN, Sorbonne Université / IPSL|48.8462|2.3560|lodyc|oceanographie dynamique|oceanographie dyn
+Sorbonne Université / UPMC|48.8470|2.3565|sorbonne|pierre.{0,4}(et|and|/)?.{0,2}marie
+Institut Pierre Simon Laplace (IPSL)|48.8455|2.3560|pierre simon laplace|piere simon|\bipsl\b
+ONERA|43.5690|1.4750|onera|etud\./rech. aero|national d.etudes et de recherches aero
+RDIS Conseils|43.6050|1.4450|rdis
+Telespazio France|43.5420|1.3890|telespazio.*france
+CERFACS|43.5650|1.4750|recherche et de formation avancee
+Observatoire Midi-Pyrénées / IRAP|43.5605|1.4800|astrophysics and planet
+LEGI / Univ. Grenoble Alpes|45.1930|5.7700|\blegi\b|grenoble alpes|joseph fourier
+IRD Brest|48.3580|-4.5600|\bird\b.*(brest|plouzane)|le developpement.*plouzane
+IPEV, Plouzané|48.3570|-4.5700|\bipev\b
+CIRAD, Montpellier|43.6500|3.8680|cirad.*montpellier|recherche agronomique pour le dev.*montpellier
+Collecte Localisation Satellites (CLS)|43.5470|1.4860|collecte? localisation
+INRAE Bordeaux (ISPA)|44.7880|-0.5770|bioclimatologie|fonct\./phys|ornon
+INRAE Avignon (EMMAH)|43.9140|4.8780|avignon
+Université Paul Sabatier / Université de Toulouse|43.5620|1.4690|univ[a-z.]* (de |of |federale de )?toulouse|paul sabatier
+TEREGA, Pau|43.3150|-0.3650|terega
+IMT Atlantique, Brest|48.3580|-4.5700|imt atlantique|telecom bretagne
+UK Centre for Ecology & Hydrology, Wallingford|51.6030|-1.1120|ecology (and|&) hydrology
+Aberystwyth University|52.4160|-4.0650|aberystwyth
+University of Leicester|52.6210|-1.1240|leicester
+University of Cambridge|52.2050|0.1190|univ[a-z.]* of cambridge
+Imperial College London|51.4988|-0.1749|imperial college|space and atmospheric physics group
+University of Nottingham|52.9390|-1.1980|nottingham
+Technical University of Crete|35.5310|24.0690|univ[a-z.]* of crete
+Banaras Hindu University / IIT (BHU), Varanasi|25.2650|82.9900|banaras|\bbhu\b
+Indian Institute of Technology Bombay|19.1330|72.9150|(resources engineering|climate studies|institute of technology,? bombay|iit bombay|iitb|civil engineering).*(india)(?<!roorkee, india)
+Indian Institute of Technology Delhi|28.5450|77.1930|institute of technology,? delhi|iit delhi|atmospheric sciences, .*new delhi
+IIT Roorkee / National Institute of Hydrology|29.8650|77.8960|roorkee
+Indian Institute of Technology Kanpur|26.5120|80.2330|kanpur
+Indian Institute of Technology Kharagpur|22.3190|87.3090|kharagpur
+Indian Institute of Technology Bhubaneswar|20.1480|85.6710|bhubaneswar
+NIT Rourkela|22.2530|84.9010|rourkela
+National Atmospheric Research Laboratory, Gadanki|13.4570|79.1750|national atmospheric research lab
+University of Agricultural Sciences, Dharwad|15.4890|74.9820|dharwad
+ISRO, Bangalore|13.0350|77.5700|indian space research org
+Shahrood University of Technology|36.3850|54.9330|shahrood
+Università Parthenope, Neapel|40.8370|14.2530|parthenope
+Università Politecnica delle Marche|43.5870|13.5170|delle marche
+CMCC, Bologna|44.5000|11.3500|cambiamenti climatici
+Centro Valanghe di Arabba|46.4970|11.8740|arabba
+Politecnico di Milano|45.4780|9.2270|polytechnic university of milan
+APS Progetto Terra, Gragnano|40.6900|14.5200|progetto terra
+CNR-IFAC, Firenze|43.8170|11.2020|applied physics .?n. carrara
+ICHARM, Tsukuba|36.1180|140.0750|water hazard
+National Meteorological Satellite Center, Jincheon|36.8560|127.4350|national meteorological satellite cent.*korea
+Kyung Hee University, Yongin|37.2430|127.0800|kyung hee
+FSSM, Université Cadi Ayyad, Marrakesch|31.6460|-8.0200|\bfssm\b|sciences semlalia|sciences et techniques.*marra
+Université Sultan Moulay Slimane|32.3730|-6.3180|slimane
+Instituto Politécnico Nacional (ESIME Ticomán)|19.5120|-99.1290|ticoman|politecnico nacional
+Universiti Teknologi Malaysia|1.5590|103.6410|teknologi malaysia
+AGRHYMET, Niamey|13.4980|2.0980|agrhymet|agrymhet
+KNMI, De Bilt|52.1010|5.1780|nederlands meteorologisch
+Netherlands Space Office, Den Haag|52.0830|4.3300|netherlands space office
+Akkodis, Eindhoven|51.4470|5.4560|akkodis
+University of Amsterdam|52.3550|4.9550|universi[a-z]* (of|van) amsterdam
+Universitetet i Bergen / Bjerknes Centre|60.3830|5.3320|bjerknes|univ[a-z.]* of bergen
+Tribhuvan University, Kathmandu|27.6820|85.2870|tribhuvan
+Universidad Peruana Cayetano Heredia, Lima|-12.0230|-77.0560|cayetano
+IMARPE, Callao|-12.0660|-77.1560|imarpe|instituto del mar del peru
+IRD Lima|-12.1200|-77.0300|\bird\b.*lima
+Universidade de Lisboa|38.7560|-9.1570|univ[a-z.]* (de|of) lisbo|dom luiz
+Pacific Oceanological Institute, Wladiwostok|43.1980|131.9190|pacific oceanological
+Shirshov Institute, St. Petersburg|59.9400|30.2800|shishov
+Moscow Institute of Physics and Technology|55.9290|37.5180|moscow institute of physics
+Lund University|55.7090|13.2030|lund univ
+National Central University, Taiwan|24.9680|121.1950|national central univ
+University of South Carolina|33.9940|-81.0300|univ[a-z.]* of south carolina
+Chapman University|33.7930|-117.8520|chapman|university drive, orange
+University of Arizona|32.2320|-110.9530|univ[a-z.]* of arizona
+University of Florida|29.6440|-82.3550|univ[a-z.]* of florida
+Iowa State University|42.0270|-93.6460|iowa state
+University of Montana|46.8600|-113.9850|univ[a-z.]* of montana
+University at Albany (SUNY)|42.6860|-73.8240|albany
+SUNY Stony Brook|40.9120|-73.1230|stony brook
+University of North Carolina Wilmington|34.2260|-77.8710|north carolina.*wilmington|catlin
+University of Massachusetts Amherst|42.3890|-72.5290|massachusetts.*amherst
+University of Massachusetts Dartmouth|41.6280|-71.0060|massachusetts.*dartmouth
+University of Massachusetts Boston|42.3140|-71.0390|massachusetts.*boston
+University of Illinois Urbana-Champaign|40.1070|-88.2270|univ[a-z.]* of illinois(?!.*chicago)
+University of Wisconsin-Madison (CIMSS)|43.0710|-89.4070|wisconsin|\bcimss\b
+University of Nebraska-Lincoln|40.8210|-96.7010|nebraska
+University of Connecticut|41.8080|-72.2490|connecticut
+University of Alabama, Tuscaloosa|33.2140|-87.5390|univ[a-z.]* of alabama(?!.*huntsville)
+University of Oklahoma|35.2060|-97.4460|univ[a-z.]* of oklahoma
+University of Washington / APL|47.6550|-122.3080|univ[a-z]*ofwashington|university ofwashington
+UMCES Horn Point / Cambridge|38.5930|-76.1290|maryland cent.* environment|horn point
+Massachusetts Institute of Technology|42.3601|-71.0942|^.*\bma institute of tech
+USDA-ARS El Reno (Grazinglands)|35.5600|-98.0300|el reno|grazing lands
+USDA-ARS NLAE, Ames|42.0300|-93.6400|(agric|usda).*ames
+NOAA-NESDIS / STAR, College Park|38.9720|-76.9240|noaa.cooperative remote
+NOAA National Weather Service, Silver Spring|38.9920|-77.0300|national weather service|noaa.*silver spring|coast survey|national oceanic and atm.*silver
+NOAA PMEL, Seattle|47.6860|-122.2570|\bpmel\b
+UC Irvine|33.6410|-117.8440|\bchrs\b
+UC Los Angeles|34.0690|-118.4450|california at los angeles
+University of Texas at Austin|30.2850|-97.7360|\butig\b
+University of Wyoming, Laramie|41.3130|-105.5810|laramie
+Pacific Northwest National Lab, Sequim|48.0790|-123.0470|marine sciences lab
+Universities Space Research Association|39.2100|-76.8600|\busra\b
+Integrity Applications, Chantilly|38.8900|-77.4300|inten?g?rity app|intenrity
+Naval Postgraduate School, Monterey|36.5970|-121.8740|graduate school of engineering and applied.*monterey
+Stockholm University|59.3630|18.0580|stockholm univ
+CONICET-Servicio Meteorológico Nacional|-34.5700|-58.4160|servicio meteorologico nac
+IAFE (CONICET-UBA), Buenos Aires|-34.5410|-58.4420|astronomy and space physics
+Kapaun Fleet Weather Center|49.4330|7.7100|fleet weather
+ARC Centre of Excellence / UNSW|-33.9171|151.2311|climate system science|australia, school of civil
+Bushfire and Natural Hazards CRC, Melbourne|-37.8160|144.9790|bushfire
+Agriculture and Agri-Food Canada, Lethbridge|49.7000|-112.7700|lethbridge
+Kansas State University|39.1910|-96.5820|kansas state
+Universität Tübingen|48.5290|9.0430|tubingen
+Friedrich-Schiller-Universität Jena|50.9290|11.5890|jena
+Met Office, Exeter|50.7270|-3.4750|met off
+Dalian Maritime University|38.8680|121.5300|dalian maritime
+United Arab Emirates University|24.1950|55.6780|uae univ|united arab emirates univ
