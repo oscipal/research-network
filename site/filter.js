@@ -9,7 +9,7 @@ const eigene = l => l.some((f, k) => f !== VORGABE[k]) ? l : null;          // n
 // Vorschau: feste Filter, nur Farben
 export function faerbe(KAT, anzahl, frisch) {
   let farben = [...filterfarben.vorschau() || VORGABE]; const liste = el('div', { className: 'farben' });
-  const zeichne = () => liste.replaceChildren(...KAT.map((t, k) => el('label', {}, farbwahl(farben[k], t, f => { farben[k] = f; }), el('span', { textContent: t }), el('b', { textContent: zahl(anzahl[k]) }))));
+  const zeichne = () => liste.replaceChildren(...KAT.map((t, k) => t && el('label', {}, farbwahl(farben[k], t, f => { farben[k] = f; }), el('span', { textContent: t }), el('b', { textContent: zahl(anzahl[k]) }))).filter(Boolean));
   const dlg = dialog('Edit filters', [el('p', { textContent: 'In the preview, you can only change the colours. To edit the filters and their keywords, upload your own Scopus CSV or search OpenAlex.' }), liste,
     el('div', { className: 'knopfzeile' }, el('button', { type: 'button', textContent: 'Reset colours', onclick: () => { farben = [...VORGABE]; zeichne(); } }))], 'Apply', async () => { filterfarben.merke(eigene(farben)); frisch(); });
   dlg.classList.add('breit'); dlg.style.width = 'min(640px,calc(100vw - 24px))'; zeichne();
