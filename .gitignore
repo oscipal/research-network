@@ -1,4 +1,4 @@
-# Scopus data: do not publish
+# Full Scopus data: do not publish. Only the reduced files in site/public/ are committed.
 s.csv
 *.csv
 site/paper.json

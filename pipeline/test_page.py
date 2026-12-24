@@ -17,7 +17,7 @@ async def main():
                 await ro.abort()
             await pg.route('**/*',r)
             pg.on('pageerror',lambda e:print('ERR',e))
-            await pg.goto('http://127.0.0.1:8123/index.html');await pg.wait_for_function('window.__karte');await pg.wait_for_timeout(500);return pg
+            await pg.goto('http://127.0.0.1:8123/index.html?data=local');await pg.wait_for_function('window.__karte');await pg.wait_for_timeout(500);return pg
         pg=await neu(1280,800);await pg.screenshot(path='1.png')
         # Gegenrechnung
         ck=json.load(open('check.json'))

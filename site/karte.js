@@ -5,8 +5,11 @@ const $ = i => document.getElementById(i), reduz = matchMedia('(prefers-reduced-
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const nf = n => n.toLocaleString('en-GB'), pl = n => n === 1 ? '1 paper' : nf(n) + ' papers';
 let S, A, P, W;
-try { [S, A, P, W] = await Promise.all(['institute', 'autoren', 'paper', 'welt'].map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); }
+// ?data=local: vollständige Dateien aus dem eigenen Export neben index.html; sonst die reduzierten aus public/ (ohne Titel und Autoren)
+const voll = new URLSearchParams(location.search).get('data') === 'local', ordner = voll ? '' : 'public/';
+try { [S, P, W, A] = await Promise.all([ordner + 'institute', ordner + 'paper', 'welt', ...(voll ? ['autoren'] : [])].map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
+if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
 const land = new Intl.DisplayNames(['en'], { type: 'region' });
 
 // ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
@@ -198,7 +201,7 @@ function info() {
   const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < 8 ? ', filtered by application' : '';
   if (!wahl) {
     const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * 1e4 + j; k.set(s, (k.get(s) || 0) + 1); }); });
-    out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line to see the papers behind it.` }));
+    out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line ${voll ? 'to see the papers behind it' : 'for details'}.` }));
     out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / 1e4), j = s % 1e4; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
   } else if (wahl.typ === 'inst') {
@@ -208,15 +211,15 @@ function info() {
     out.push(el('h2', { textContent: ids.size > 1 ? `${ids.size} institutes around ${s[0]}` : s[0] }));
     if (ids.size === 1) out.push(el('p', { textContent: (s[4] ? land.of(s[4]) + '. ' : '') + (s[3] ? 'Placed at the approximate site of the institute.' : 'Placed at city level.') }));
     const kn = el('div', { className: 'kn' }); if (ids.size > 1) kn.append(el('button', { textContent: 'Zoom in', onclick: () => rahmen(wahl.ids) })); kn.append(el('button', { textContent: 'Clear selection', onclick: () => waehle(null) }));
-    out.push(kn, zahlen([[ps.length, 'papers'], [au.size, 'authors'], [pa.size, 'partners']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
+    out.push(kn, zahlen([[ps.length, 'papers'], ...(voll ? [[au.size, 'authors']] : []), [pa.size, 'partners']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
     const so = m => [...m].sort((x, y) => y[1] - x[1]);
     if (ids.size > 1) out.push(...liste('Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     if (pa.size) out.push(...liste('Most frequent partners', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    out.push(...liste('Authors', so(au), ([a, v]) => el('div', { className: 'zeile' }, el('span', { textContent: A[a] }), el('b', { textContent: v })), 6), ...liste('Papers', sortP(ps), paperZ));
+    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => el('div', { className: 'zeile' }, el('span', { textContent: A[a] }), el('b', { textContent: v })), 6), ...liste('Papers', sortP(ps), paperZ));
   } else {
     const a = new Set(wahl.a), c = new Set(wahl.b), ps = aktiv.filter(p => p.paare.some(([i, j]) => a.has(i) && c.has(j) || a.has(j) && c.has(i))); wahl.n = ps.length || 1;
     const nm = l => { const t = S[l.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]][0]; return l.length > 1 ? `${t} and ${l.length - 1} more` : t; };
-    out.push(el('h2', { textContent: nm(wahl.a) + ' – ' + nm(wahl.b) }), el('p', { textContent: `${pl(ps.length)} in common, ${zr}${fl}` }), el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) })), ...anw(ps), ...liste('Joint papers', sortP(ps), paperZ, 15));
+    out.push(el('h2', { textContent: nm(wahl.a) + ' – ' + nm(wahl.b) }), el('p', { textContent: `${pl(ps.length)} in common, ${zr}${fl}` }), el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) })), ...anw(ps), ...(voll ? liste('Joint papers', sortP(ps), paperZ, 15) : []));
   }
   box.replaceChildren(...out);
 }
@@ -307,7 +310,7 @@ $('export').onclick = async () => {
 // ---------- Legende, Methode, Start
 const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers, slices = applications</div><div><span style="width:46px;text-align:center">+12</span>more institutes in the cluster</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
-$('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
+$('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; Instrument covers calibration, interference and measurement technique. ${voll ? '' : 'This public version leaves out paper titles, authors, journals, DOIs and citation counts. '}Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
