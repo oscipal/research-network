@@ -36,7 +36,7 @@ async def main():
         m=await neu(390,844);await m.screenshot(path='5.png',full_page=True);print('overflow',await m.evaluate('document.documentElement.scrollWidth'))
         # Export: Bild, Video, GIF; die Karte selbst darf sich dabei nicht ändern
         e=await neu(1280,800);Z="(()=>{const z=__karte.zustand();return JSON.stringify([z.T,z.L,z.N.length,z.E.length,z.aktiv.length])})()";vor=await e.evaluate(Z)
-        for art,fmt,kopf in ((1,None,b'\x89PNG'),(2,'video',None),(2,'gif',b'GIF89a')):
+        for art,fmt,kopf in ((1,None,b'\x89PNG'),(2,'video',None),(2,'gif',b'GIF89a'),(3,None,b'\x89PNG')):
             await e.click('#export');await e.click(f'#exp .art button:nth-child({art})')
             if fmt: await e.select_option('#exp .felder label:nth-child(1) select',fmt)
             async with e.expect_download(timeout=60000) as d: await e.click('#exp .los')

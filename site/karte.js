@@ -12,7 +12,7 @@ const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
 try { const l = await Promise.all((eigen ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
-const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.knoepfe($('quelle'), eigen);
+const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.knoepfe($('quelle'), $('suchbox'), eigen);
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
 $('alleK').textContent = 'All ' + ARTEN; $('filter').setAttribute('aria-label', 'Filter by ' + ART);
@@ -122,7 +122,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 320, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
+  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -309,7 +309,7 @@ function aufnahme() {
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, titel, eigen: !!eigen, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, titel, eigen: !!eigen, ART, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
@@ -320,7 +320,8 @@ $('export').onclick = async () => {
 // ---------- Legende, Methode, Start
 const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
-$('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. ${voll ? '' : 'This public version leaves out paper titles, authors, journals, DOIs and citation counts. '}Base map: Natural Earth.`;
+if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
+else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

@@ -78,11 +78,12 @@ export function methode(d) {
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. Places: GeoNames (CC BY 4.0). ' : 'Institutes and their cities come from OpenAlex. '}If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
-export function knoepfe(ziel, d) {
+// Knöpfe in die Leiste, der geladene Datensatz auf die Karte neben die Suche
+export function knoepfe(ziel, suche, d) {
   if (d) {
     const n = d.P.length, z = n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers` : `${zahl(n)} papers`;
     const k = el('button', { className: 'aktiv', title: `${d.quelle}: ${d.name}\n${methode(d)}`, onclick: () => location.assign(adresse(false)) }, el('span', { textContent: d.name }), el('small', { textContent: z }), el('b', { textContent: '×' }));
-    k.setAttribute('aria-label', `${d.quelle}: ${d.name}, ${z}. Back to the SMOS map`); ziel.append(k);
+    k.setAttribute('aria-label', `${d.quelle}: ${d.name}, ${z}. Back to the SMOS map`); suche.after(k);
   }
   ziel.append(el('button', { textContent: 'Upload Scopus CSV', onclick: scopus }), el('button', { textContent: 'Search OpenAlex', onclick: openalex }));
 }
