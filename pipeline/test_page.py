@@ -8,7 +8,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
         async def neu(w,h,sch='light'):
-            pg=await b.new_page(viewport={'width':w,'height':h},color_scheme=sch)
+            pg=await b.new_page(viewport={'width':w,'height':h},color_scheme=sch);await pg.add_init_script("localStorage.setItem('tour-seen','1')")
             async def r(ro):
                 u=ro.request.url
                 if '127.0.0.1' in u: return await ro.continue_()

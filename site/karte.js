@@ -340,5 +340,6 @@ const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themaNeu); document.fonts?.ready.then(male);
 const start = d => { if (d?.kat?.length) { AN_K.clear(); d.kat.forEach(k => AN_K.add(k)); } if (d && d.von) { zeit(d.von, d.bis); } else zeit(Y0, Y1); roK.observe($('karte')); roA.observe(ax); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ von, bis, kat: [...AN_K] })); if (hot?.ready) hot.ready(start); else start(hot?.data);
+import('./tour.js').then(t => t.einrichten()).catch(e => console.error(e));
 window.__karte = { zustand: () => ({ T, L, N, E, WE, aktiv, wahl }), waehle, zeit, S, P };
 })();
