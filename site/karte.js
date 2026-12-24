@@ -1,5 +1,5 @@
 // SMOS-Kollaborationskarte. Daten: institute.json [Name,Breite,Länge,genau?,Land], autoren.json [Name],
-// paper.json [Jahr,Titel,Journal,DOI,Zitate,[[Autor,[Institute]]],Anwendung 0-7], welt.json (Natural Earth, TopoJSON)
+// paper.json [Jahr,Titel,Journal,DOI,Zitate,[[Autor,[Institute]]],Anwendung 0-9], welt.json (Natural Earth, TopoJSON)
 (async () => {
 const $ = i => document.getElementById(i), reduz = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
@@ -13,7 +13,7 @@ if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n)
 const land = new Intl.DisplayNames(['en'], { type: 'region' });
 
 // ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
-const KAT = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'Other'];
+const KAT = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
 P = P.map(([y, t, j, d, c, a, kat]) => {
   const wer = new Map();
   a.forEach(([, st], n) => st.forEach(s => { if (!wer.has(s)) wer.set(s, new Set()); wer.get(s).add(n); }));
@@ -55,15 +55,15 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let von = Y0, bis = Y1, minP = 3, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+let von = Y0, bis = Y1, minP = 1, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
 const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
-  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
+  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', ...KAT.map((_, k) => 'k' + k)].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
 
 const neu = () => { rechne(); male(); };
 function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
-  const C = stufen[L], zu = stufen.zu[L], n = new Float64Array(C.length), intern = new Float64Array(C.length), K = new Map(), WK = new Map(), da = C.map(() => new Set()), kz = C.map(() => new Uint16Array(8));
+  const C = stufen[L], zu = stufen.zu[L], n = new Float64Array(C.length), intern = new Float64Array(C.length), K = new Map(), WK = new Map(), da = C.map(() => new Set()), kz = C.map(() => new Uint16Array(KAT.length));
   const ws = wahl && wahl.typ === 'inst' ? new Set(wahl.ids) : null, M = C.length;
   for (const p of aktiv) {
     const gk = new Set(p.inst.map(i => zu[i])); gk.forEach(c => { n[c]++; kz[c][p.kat]++; }); p.inst.forEach(i => da[zu[i]].add(i));
@@ -92,7 +92,7 @@ function strich(l, farbe, stark) {
   ctx.globalAlpha = 1;
 }
 const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
-function zeichne(dpr = devicePixelRatio || 1, oben = 0) {
+function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {          // blass: bei Auswahl den Rest abschwächen
   ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.land; ctx.fill(landPfad); ctx.strokeStyle = farben.grenze; ctx.lineWidth = 1 / T.k; ctx.stroke(grenzPfad); ctx.restore();
   const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
@@ -103,9 +103,9 @@ function zeichne(dpr = devicePixelRatio || 1, oben = 0) {
   ctx.textBaseline = 'middle';
   for (const o of N) {
     const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
-    ctx.globalAlpha = wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
+    ctx.globalAlpha = blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
     const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
-    for (let k = 0; k < 8; k++) if (o.kz[k]) {
+    for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
       const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
     }
   }
@@ -116,7 +116,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null]);          // Platz der Kartenknöpfe
+  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -149,12 +149,13 @@ $('plus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zo
 $('minus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zoom.scaleBy, .5);
 $('ganz').onclick = () => flieg(welt());
 let erst = true;
-const roK = new ResizeObserver(() => {
+function passt() {          // Fläche an die Größe der Karte anpassen; die ganze Welt bleibt ganz, sonst bleibt die Mitte stehen
   const bb = $('karte').clientWidth, hh = $('karte').clientHeight; if (!bb || !hh || (bb === b && hh === h)) return;
-  const mitte = erst ? null : T.invert([b / 2, h / 2]); b = bb; h = hh; const d = devicePixelRatio || 1; cv.width = b * d; cv.height = h * d;
+  const mitte = erst ? null : T.invert([b / 2, h / 2]), ganz = !erst && String(T) === String(welt()); b = bb; h = hh; const d = devicePixelRatio || 1; cv.width = b * d; cv.height = h * d;
   const w = welt(); zoom.extent([[0, 0], [b, h]]).scaleExtent([w.k * .8, 9000]).translateExtent([[-150, HOCH[0] - 200], [1150, HOCH[1] + 200]]);
-  if (erst) { erst = false; sel.call(zoom.transform, w); } else sel.call(zoom.transform, d3.zoomIdentity.translate(b / 2, h / 2).scale(T.k).translate(-mitte[0], -mitte[1]));
-});
+  if (erst || ganz) { erst = false; sel.call(zoom.transform, w); } else sel.call(zoom.transform, d3.zoomIdentity.translate(b / 2, h / 2).scale(T.k).translate(-mitte[0], -mitte[1]));
+}
+const roK = new ResizeObserver(passt);
 
 // ---------- Zeiger
 function treffer(x, y) {
@@ -180,11 +181,15 @@ cv.addEventListener('pointermove', ev => {
   t.style.display = 'block'; t.style.left = Math.max(4, Math.min(b - t.offsetWidth - 4, ev.offsetX + 14)) + 'px'; t.style.top = (ev.offsetY + 18 + t.offsetHeight > h ? ev.offsetY - t.offsetHeight - 10 : ev.offsetY + 18) + 'px';
 });
 cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (hover) { hover = null; male(); } });
-cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] }); });
+cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); const c = n.c; if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] });
+  if (c && (sx(c) < 30 || sx(c) > b - 30)) sel.call(zoom.translateBy, ((sx(c) < 30 ? 60 : b - 60) - sx(c)) / T.k, 0); });          // die Leiste nimmt Platz weg: Punkt in Sicht halten
 cv.addEventListener('dblclick', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (n && n.g) rahmen([...n.inst]); else sel.transition().duration(300).call(zoom.scaleBy, 2, [ev.offsetX, ev.offsetY]); });
 
 // ---------- Seitenleiste
-function waehle(w) { wahl = w; neu(); info(); }
+let offen = false;          // Leiste von Hand geöffnet; sonst erscheint sie nur mit einer Auswahl
+function seite(an) { $('app').classList.toggle('ohneSeite', !an); $('details').setAttribute('aria-pressed', an); passt(); }
+$('details').onclick = () => { offen = $('app').classList.contains('ohneSeite'); seite(offen); };
+function waehle(w) { wahl = w; seite(!!w || offen); neu(); info(); }
 const zeile = (t, n, f) => { const z = el('button', { className: 'zeile' }, el('span', { textContent: t }), el('b', { textContent: n })); z.onclick = f; return z; };
 function liste(titel, items, bau, start = 10) {
   const k = el('div'), m = el('button', { textContent: 'Show more' }); let z = 0; m.style.marginTop = '10px';
@@ -195,10 +200,10 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
   return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
-const anw = ps => { const z = new Uint16Array(8); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: 'Applications' }), b, l] : []; };
+const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: 'Applications' }), b, l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
 function info() {
-  const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < 8 ? ', filtered by application' : '';
+  const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by application' : '';
   if (!wahl) {
     const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * 1e4 + j; k.set(s, (k.get(s) || 0) + 1); }); });
     out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line ${voll ? 'to see the papers behind it' : 'for details'}.` }));
@@ -238,11 +243,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { zu(); if (wahl) wae
 
 // ---------- Zeitachse
 for (const y of jahre) { $('von').append(new Option(y, y)); $('bis').append(new Option(y, y)); }
-const jk = d3.rollup(P, v => { const z = new Uint16Array(8); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
+const jk = d3.rollup(P, v => { const z = new Uint16Array(KAT.length); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
 KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t }), el('b')); c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
-  c.onclick = () => { if (AN_K.size === 8) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); if (!AN_K.size) KAT.forEach((_, i) => AN_K.add(i)); } else AN_K.add(k); zeit(von, bis); }; });
+  c.onclick = () => { if (AN_K.size === KAT.length) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); if (!AN_K.size) KAT.forEach((_, i) => AN_K.add(i)); } else AN_K.add(k); zeit(von, bis); }; });
 $('alleK').onclick = () => { KAT.forEach((_, i) => AN_K.add(i)); zeit(von, bis); };
-function chips() { const z = new Uint16Array(8); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); $('alleK').hidden = AN_K.size === 8; }
+function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); $('alleK').hidden = AN_K.size === KAT.length; }
 function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
 const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let xb, balken = [], strichZ, knoepfe = [];
@@ -272,7 +277,6 @@ ax.onpointerup = ax.onpointercancel = () => zieh = null;
 $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
 $('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
-$('min').onchange = () => { minP = +$('min').value || Infinity; neu(); };
 const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
 const takt = () => 1500 / +$('tempo').value;          // Millisekunden pro Jahr
 function stopp() { clearTimeout(spiel); spiel = null; knopf(false); }
@@ -291,15 +295,15 @@ const roA = new ResizeObserver(achse);
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
 function aufnahme() {
   const z = { T, L, b, h, wahl, namen, minP, kat: new Set(AN_K), von, bis }; let sch = new Map();
-  const maleIn = (ziel, a, c, schema, dpr, oben) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
+  const maleIn = (ziel, a, c, schema, dpr, oben, blass) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
     const alt = { ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE };
     try {
       ({ T, L, b, h, wahl, namen, minP } = z); ctx = ziel; schilder = sch; leseFarben(schema);
-      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben); sch = schilder;
+      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben, blass); sch = schilder;
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, Y0, Y1, KAT, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
@@ -308,9 +312,10 @@ $('export').onclick = async () => {
 };
 
 // ---------- Legende, Methode, Start
-const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers, slices = applications</div><div><span style="width:46px;text-align:center">+12</span>more institutes in the cluster</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
+const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
-$('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; Instrument covers calibration, interference and measurement technique. ${voll ? '' : 'This public version leaves out paper titles, authors, journals, DOIs and citation counts. '}Base map: Natural Earth.`;
+if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
+else $('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

@@ -51,7 +51,7 @@ This writes three files to `site/`. Git ignores them, along with all CSV files:
 |---|---|---|
 | `institute.json` | institute | name, latitude, longitude, `1` if placed near its real site or `0` if only in the right city, country code |
 | `autoren.json` | author | name (the position in the list is the author ID) |
-| `paper.json` | paper | year, title, journal, DOI or link, citations, authors with their institutes, application (0 to 7) |
+| `paper.json` | paper | year, title, journal, DOI or link, citations, authors with their institutes, application (0 to 9) |
 
 To update the public files from them, run:
 
@@ -59,7 +59,7 @@ To update the public files from them, run:
 python3 reduziert.py
 ```
 
-This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 7), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
+This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
 **The pipeline is tuned to one export**, made on 24 December 2026. `data.py` merges some institutes by name (the `AL` table) and stops with an `AssertionError` if any of them is missing. For a different export, edit that table first.
 
