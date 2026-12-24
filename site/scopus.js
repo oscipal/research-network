@@ -120,7 +120,7 @@ export async function baue(zeilen, R, O, C, melde = () => {}) {
       const name = ent.length === voll.length ? voll[n] : e.split(',')[0], id = ent.length === voll.length && ids.length === voll.length ? ids[n] : name;
       if (!autor.has(id)) { autor.set(id, A.length); A.push(name); } return [autor.get(id), [...st]];
     });
-    if (a.some(([, st]) => st.length)) paper.push({ y: jahr, t: x.Title.replace(/\s*; \[[^]*$/, ''), j: x['Source title'] || '', d: x.DOI || x.Link || '', c: parseInt(x['Cited by']) || 0, a, themen: [], worte: trenne(x['Author Keywords'] || '', ';').filter(Boolean) });
+    if (a.some(([, st]) => st.length)) paper.push({ y: jahr, t: x.Title.replace(/\s*; \[[^]*$/, ''), j: x['Source title'] || '', d: x.DOI || x.Link || '', c: parseInt(x['Cited by']) || 0, a, worte: trenne(x['Author Keywords'] || '', ';').filter(Boolean) });
   }
   if (!paper.length) throw { text: 'No institute in this file could be placed on the map.' };
   for (const s of roh) if (s.staedte.size) {

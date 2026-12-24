@@ -111,17 +111,17 @@ details{margin-top:24px;font-size:14px;color:var(--leise)}summary{cursor:pointer
 <ol>
 <li>Search in Scopus, select the papers you want, and choose <b>Export</b>, then <b>CSV</b>. Scopus asks you to sign in.</li>
 <li>Tick these fields:
-<ul><li>Citation information: <b>Author(s)</b>, <b>Document title</b>, <b>Year</b>, <b>EID</b>, <b>Source title</b>, <b>Citation count</b>, <b>DOI</b></li><li>Bibliographical information: <b>Affiliations</b></li><li>Abstract &amp; keywords: <b>Author keywords</b></li></ul></li>
+<ul><li>Citation information: <b>Author(s)</b>, <b>Document title</b>, <b>Year</b>, <b>EID</b>, <b>Source title</b>, <b>Citation count</b>, <b>DOI</b></li><li>Bibliographical information: <b>Affiliations</b></li><li>Abstract &amp; keywords: <b>Author keywords</b>. The colour filters at the top are built from them.</li></ul></li>
 <li>Click <b>Upload Scopus CSV</b> on this page and choose the file. If you exported in several parts, choose all the files at once.</li>
 </ol>
-<p>Affiliations are not always ticked at first, and the map cannot work without them. Don't save the file again in Excel, which can damage it. It is read in your browser and is not sent anywhere.</p>
+<p>Affiliations and author keywords are not always ticked at first. The map cannot work without affiliations. Without author keywords, the filters show journals instead. Don't save the file again in Excel, which can damage it. It is read in your browser and is not sent anywhere.</p>
 <h3>Search OpenAlex</h3>
 <ol>
 <li>Click <b>Search OpenAlex</b>. You don't need an account.</li>
 <li>Enter the words to find in titles and abstracts. Write AND, OR and NOT in capitals, put phrases in quotes, and use * for word endings, for example <code>smos AND ("soil moisture" OR salinity OR ionospher*)</code></li>
 <li>Choose years, type and language if you like, then click <b>Search</b>.</li>
 </ol>
-<p>The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A free <a href="https://openalex.org/settings/api" target="_blank" rel="noopener">OpenAlex key</a> allows more; enter it under “More filters and API key”.</p>
+<p>The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A free <a href="https://openalex.org/settings/api" target="_blank" rel="noopener">OpenAlex key</a> allows more; enter it under “More filters and API key”. The colour filters are built from the keywords OpenAlex gives each paper.</p>
 <h3>Where the institutes are placed</h3>
 <p>Institutes are looked up in a worldwide list and placed near their real site. In the SMOS preview, some sites were set by hand. Institutes not in the list are placed in their city. Names come from <a href="https://ror.org" target="_blank" rel="noopener">ROR</a> through OpenAlex, sites from <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> and © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, and cities from <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> or OpenAlex.</p>
 <p>Your papers stay in this browser. <b>Show preview</b> brings the SMOS map back; click it again to hide it.</p>

@@ -45,7 +45,7 @@ export function filter({ worte, von, bis, typ, sprache, mehr }) {
 
 // Lädt alle Treffer, die meistzitierten zuerst. halt: Signal, mit dem Geladenen aufzuhören.
 export async function suche(eingabe, { key, signal, halt, melde }) {
-  const o = { key, signal, halt, melde, da: 0, rest: NaN }, grund = filter(eingabe), werte = { sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,primary_topic,keywords' };
+  const o = { key, signal, halt, melde, da: 0, rest: NaN }, grund = filter(eingabe), werte = { sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,keywords' };
   let gesamt = 0, soll = 0, ende = '';
   const paper = new Map(), autor = new Map(), A = [], inst = new Map(), offen = [];          // inst: Kennung -> Nummer, offen: noch ohne Ort
   const instNr = id => { if (!inst.has(id)) { inst.set(id, inst.size); offen.push(id); } return inst.get(id); };
@@ -54,7 +54,7 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   const nimm = d => {          // sofort eindampfen, die Antworten selbst wären bei großen Suchen zu viel für den Speicher
     for (const w of d.results) if (!paper.has(w.id)) paper.set(w.id, { y: w.publication_year, t: w.title || 'Untitled', j: w.primary_location?.source?.display_name || '', d: w.doi || w.id, c: w.cited_by_count || 0,
       a: w.authorships.map(a => { const id = a.author.id || a.raw_author_name; if (!autor.has(id)) { autor.set(id, A.length); A.push(a.author.display_name || a.raw_author_name || 'Unknown'); } return [autor.get(id), eigene(a).map(i => instNr(i.id))]; }),
-      themen: w.primary_topic ? [w.primary_topic.display_name] : [], worte: (w.keywords || []).map(k => k.display_name) });
+      worte: (w.keywords || []).map(k => k.display_name) });
     o.da = paper.size; const reicht = o.da + Math.floor(o.rest / SUCHE) * JE;
     melde(`Loading ${zahl(o.da)} of ${zahl(soll)} papers …${reicht < soll ? ` Your OpenAlex allowance for today covers about ${zahl(Math.round(reicht / 1000) * 1000)}.` : ''}`, .9 * o.da / soll, true);
   };
