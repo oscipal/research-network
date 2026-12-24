@@ -45,12 +45,13 @@ const STUFEN = 26, ABSTAND = 24, stufen = [];
   let akt = S.map((_, i) => ({ m: [i], x: XY[i][0], y: XY[i][1], w: gesamt[i], top: i }));
   stufen[STUFEN] = akt;
   for (let L = STUFEN - 1; L >= -2; L--) {
-    const r = ABSTAND / 2 ** (L / 2), neu = [];
+    const r = ABSTAND / 2 ** (L / 2), neu = [], gitter = new Map(), fach = v => Math.floor(v / r);          // Gitter mit Maschenweite r: Nachbarn liegen in den 9 Fächern ringsum
+    const rein = n => { const k = n.k = fach(n.x) * 2 ** 26 + fach(n.y), f = gitter.get(k); if (f) f.push(n); else gitter.set(k, [n]); };
     for (const c of [...akt].sort((a, b) => b.w - a.w)) {
       let best = null, bd = r;
-      for (const n of neu) { const d = Math.hypot(n.x - c.x, n.y - c.y); if (d < bd) { bd = d; best = n; } }
-      if (best) { const w = best.w + c.w; best.x = (best.x * best.w + c.x * c.w) / w; best.y = (best.y * best.w + c.y * c.w) / w; best.w = w; best.m = best.m.concat(c.m); }
-      else neu.push({ ...c });
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const n of gitter.get((fach(c.x) + i) * 2 ** 26 + fach(c.y) + j) || []) { const d = Math.hypot(n.x - c.x, n.y - c.y); if (d < bd) { bd = d; best = n; } }
+      if (best) { const w = best.w + c.w; best.x = (best.x * best.w + c.x * c.w) / w; best.y = (best.y * best.w + c.y * c.w) / w; best.w = w; for (const i of c.m) best.m.push(i); const f = gitter.get(best.k); f.splice(f.indexOf(best), 1); rein(best); }
+      else { const n = { ...c, m: [...c.m] }; neu.push(n); rein(n); }
     }
     stufen[L] = akt = neu;
   }

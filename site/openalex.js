@@ -1,28 +1,38 @@
 // OpenAlex-Suche -> Karte. Die Abfragen gehen direkt vom Browser an api.openalex.org.
 import { gruppiere, streue } from './netz.js';
 
-const API = 'https://api.openalex.org/', JE = 100, zahl = n => n.toLocaleString('en-GB');
-export const HOECHSTENS = 5000;          // ohne Schlüssel reicht das Tageskontingent für etwa 100 Seiten zu 100 Papern
+const API = 'https://api.openalex.org/', SUCHE = .001, LISTE = .0001, zahl = n => n.toLocaleString('en-GB');          // Preise je Abfrage in Dollar
+const OHNE_KEY = 10000;          // mehr Treffer je Suche gibt OpenAlex nur mit Schlüssel heraus (cursor statt page)
 const kurz = id => id.split('/').pop();
+let JE = 200;          // Paper je Abfrage; dokumentiert sind 100, angenommen werden 200 zum selben Preis
 
-async function hole(pfad, werte, { key, signal, melde }) {
-  const url = API + pfad + '?' + new URLSearchParams({ ...werte, per_page: JE, ...(key ? { api_key: key } : {}) });
+// Eine Abfrage mit Wiederholung. o.rest ist das übrige Tageskontingent in Dollar, wie OpenAlex es meldet.
+// ende: das Laden kann hier nicht weitergehen, schon geladene Paper bleiben aber brauchbar.
+async function hole(pfad, werte, o) {
   for (let versuch = 0; ; versuch++) {
-    let r; try { r = await fetch(url, { signal }); } catch (e) { if (e.name === 'AbortError') throw e; throw { text: 'OpenAlex could not be reached. Please check your connection and try again.' }; }
-    if (r.ok) return r.json();
-    const f = await r.json().catch(() => ({})), warte = +(f.retryAfter ?? r.headers.get('Retry-After')) || 2 ** versuch;
-    if (r.status === 401) throw { text: 'OpenAlex does not accept this API key.' };
-    if ((r.status === 429 || r.status >= 500) && warte <= 60 && versuch < 4) {
-      if (warte > 3) melde(`OpenAlex is busy. Trying again in ${warte} seconds …`);
-      await new Promise((ok, ab) => { const t = setTimeout(ok, warte * 1000 + Math.random() * 500); signal?.addEventListener('abort', () => { clearTimeout(t); ab(signal.reason); }, { once: true }); }); continue;
+    const url = API + pfad + '?' + new URLSearchParams({ per_page: pfad === 'works' ? JE : 100, ...werte, ...(o.key ? { api_key: o.key } : {}) });
+    let r, f = {}; try { r = await fetch(url, { signal: o.signal }); if (r.ok) { const d = await r.json(); o.rest = parseFloat(r.headers.get('X-RateLimit-Remaining-USD') ?? NaN); return d; } }
+    catch (e) { if (e.name === 'AbortError') throw e; r = null; }
+    if (r) f = await r.json().catch(() => ({}));
+    const warte = +(f.retryAfter ?? r?.headers.get('Retry-After')) || 2 ** versuch, meldung = String(f.message || '');
+    if (r?.status === 401) throw { text: o.key ? 'OpenAlex does not accept this API key.' : 'OpenAlex needs an API key for this search. Enter a free key below.' };
+    if (r?.status === 400 && JE > 100 && /per.?page/i.test(meldung)) { JE = 100; continue; }
+    if ((!r || r.status === 429 || r.status >= 500) && warte <= 60 && versuch < (o.da ? 8 : 4) && !o.halt?.aborted) {
+      if (warte > 3) o.melde(`${r ? 'OpenAlex is busy' : 'No connection to OpenAlex'}. Trying again in ${Math.round(warte)} seconds …`);
+      await schlafe(warte * 1000 + Math.random() * 500, o); continue;
     }
-    if (r.status === 429) throw { text: key ? 'The daily OpenAlex allowance of this API key is used up. It resets at midnight UTC.' : 'OpenAlex limits searches without an API key, and the limit is reached. Enter a free key below, or try again later.' };
-    throw { text: r.status < 500 ? `OpenAlex does not understand these filters. ${(f.message || '').slice(0, 160)}` : 'OpenAlex is not available right now. Please try again later.' };
+    if (!r) throw { ende: 'connection lost', text: 'OpenAlex could not be reached. Please check your connection and try again.' };
+    if (r.status === 429) throw { ende: 'daily allowance used up', text: o.key ? 'The daily OpenAlex allowance of this API key is used up. It resets at midnight UTC.' : 'OpenAlex limits searches without an API key, and the limit is reached. Enter a free key below, or try again later.' };
+    if (r.status >= 500) throw { ende: 'OpenAlex stopped answering', text: 'OpenAlex is not available right now. Please try again later.' };
+    throw { text: `OpenAlex does not understand these filters. ${meldung.slice(0, 160)}` };
   }
 }
-async function alle(aufgaben, zugleich = 3) {          // Reihenfolge bleibt erhalten
-  const aus = []; let n = 0; await Promise.all(Array.from({ length: zugleich }, async () => { while (n < aufgaben.length) { const i = n++; aus[i] = await aufgaben[i](); } })); return aus;
-}
+const schlafe = (ms, { signal, halt }) => new Promise((ok, ab) => {
+  const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); ab(signal.reason); }, { once: true }); halt?.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true });
+});
+
+// Orte der Institute: höchstens 100 Kennungen je Abfrage
+const verorte = async (ids, o) => (await hole('institutions', { filter: 'id:' + ids.map(kurz).join('|'), select: 'id,ror,display_name,geo,country_code' }, o)).results;
 
 export function filter({ worte, von, bis, typ, sprache, mehr }) {
   const f = [], w = worte.replace(/[,\s]+/g, ' ').trim();          // Kommas trennen bei OpenAlex die Filter
@@ -32,27 +42,47 @@ export function filter({ worte, von, bis, typ, sprache, mehr }) {
   if (mehr.trim()) f.push(mehr.trim().replace(/^,|,$/g, '')); return f.join(',');
 }
 
-export async function suche(eingabe, { key, signal, melde }) {
-  const o = { key, signal, melde }, werte = { filter: filter(eingabe), sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,primary_topic,keywords' };
-  melde('Searching OpenAlex …');
-  const erste = await hole('works', { ...werte, page: 1 }, o), gesamt = erste.meta.count, soll = Math.min(gesamt, HOECHSTENS); if (!gesamt) throw { text: 'OpenAlex found no papers for these filters.' };
-  let da = erste.results.length; const stand = () => melde(`Loading ${zahl(da)} of ${zahl(soll)} papers …`, .9 * da / soll); stand();
-  const seiten = await alle(Array.from({ length: Math.ceil(soll / JE) - 1 }, (_, i) => async () => { const d = await hole('works', { ...werte, page: i + 2 }, o); da += d.results.length; stand(); return d.results; }));
-  const werke = [...new Map([erste.results, ...seiten].flat().map(w => [w.id, w])).values()];
-
+// Lädt alle Treffer, die meistzitierten zuerst. halt: Signal, mit dem Geladenen aufzuhören.
+export async function suche(eingabe, { key, signal, halt, melde }) {
+  const o = { key, signal, halt, melde, da: 0, rest: NaN }, grund = filter(eingabe), werte = { sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,primary_topic,keywords' };
+  let gesamt = 0, soll = 0, ende = '';
+  const paper = new Map(), autor = new Map(), A = [], inst = new Map(), offen = [];          // inst: Kennung -> Nummer, offen: noch ohne Ort
+  const instNr = id => { if (!inst.has(id)) { inst.set(id, inst.size); offen.push(id); } return inst.get(id); };
   // Je Autor nur die genaueste Angabe: Träger wie CNRS oder ESA entfallen neben ihrem eigenen Institut
-  const inst = new Map(), eigene = a => { const l = a.institutions.filter(i => i.id); return l.filter(i => !l.some(k => k !== i && k.id !== i.id && k.lineage?.includes(i.id) && !i.lineage?.includes(k.id))); };
-  const roh = werke.map(w => w.authorships.map(a => ({ id: a.author.id || a.raw_author_name, name: a.author.display_name || a.raw_author_name || 'Unknown', st: eigene(a).map(i => { inst.set(i.id, i); return i.id; }) })));
-  const ids = [...inst.keys()], geo = new Map(); melde(`Locating ${zahl(ids.length)} institutes …`, .92);
-  (await alle(Array.from({ length: Math.ceil(ids.length / JE) }, (_, i) => () => hole('institutions', { filter: 'id:' + ids.slice(i * JE, (i + 1) * JE).map(kurz).join('|'), select: 'id,display_name,geo,country_code' }, o)))).forEach(d => d.results.forEach(i => geo.set(i.id, i)));
+  const eigene = a => { const l = a.institutions.filter(i => i.id); return l.filter(i => !l.some(k => k !== i && k.id !== i.id && k.lineage?.includes(i.id) && !i.lineage?.includes(k.id))); };
+  const nimm = d => {          // sofort eindampfen, die Antworten selbst wären bei großen Suchen zu viel für den Speicher
+    for (const w of d.results) if (!paper.has(w.id)) paper.set(w.id, { y: w.publication_year, t: w.title || 'Untitled', j: w.primary_location?.source?.display_name || '', d: w.doi || w.id, c: w.cited_by_count || 0,
+      a: w.authorships.map(a => { const id = a.author.id || a.raw_author_name; if (!autor.has(id)) { autor.set(id, A.length); A.push(a.author.display_name || a.raw_author_name || 'Unknown'); } return [autor.get(id), eigene(a).map(i => instNr(i.id))]; }),
+      themen: w.primary_topic ? [w.primary_topic.display_name] : [], worte: (w.keywords || []).map(k => k.display_name) });
+    o.da = paper.size; const reicht = o.da + Math.floor(o.rest / SUCHE) * JE;
+    melde(`Loading ${zahl(o.da)} of ${zahl(soll)} papers …${reicht < soll ? ` Your OpenAlex allowance for today covers about ${zahl(Math.round(reicht / 1000) * 1000)}.` : ''}`, .9 * o.da / soll, true);
+  };
+  const orte = new Map(); let ortung = Promise.resolve(), gefragt = 0, laufend = 0;          // läuft neben dem Laden her, damit das Kontingent dafür noch reicht
+  const orteNach = mindestens => { while (offen.length && offen.length >= mindestens) { const ids = offen.splice(0, 100); ortung = ortung.then(async () => { gefragt += ids.length; try { (await verorte(ids, o)).forEach(i => orte.set(i.id, i)); } catch (e) { if (!e.ende) throw e; ende ||= e.ende; } }); ortung.catch(() => {}); } return ortung; };
+  // false: aufhören, weil gewünscht oder weil der Rest des Kontingents für die Orte gebraucht wird
+  const weiter = () => { if (!ende && halt?.aborted) ende = 'stopped early'; if (!ende && o.rest < SUCHE * (laufend + 1) + LISTE * ((inst.size - gefragt) / 100 + 6 * (laufend + 1))) ende = 'daily allowance used up'; return !ende; };
+  const seite = async (mehr, extra = '') => { laufend++; let d; try { d = await hole('works', { ...werte, filter: grund + extra, ...mehr }, o); } finally { laufend--; } nimm(d); orteNach(100); return d; };
+  const versuche = async f => { try { await f(); } catch (e) { if (!e.ende || !o.da) throw e; ende ||= e.ende; } };
 
-  const S = [], nr = new Map(), autor = new Map(), A = [], paper = [];
-  const stelle = id => { if (!nr.has(id)) { const i = geo.get(id), g = i?.geo; if (!g || g.latitude == null || g.longitude == null) nr.set(id, null); else { nr.set(id, S.length); S.push([i.display_name, g.latitude, g.longitude, 0, i.country_code || g.country_code || '']); } } return nr.get(id); };
-  werke.forEach((w, n) => {
-    const a = roh[n].map(({ id, name, st }) => { if (!autor.has(id)) { autor.set(id, A.length); A.push(name); } return [autor.get(id), st.map(stelle).filter(i => i !== null)]; });
-    if (w.publication_year && a.some(([, st]) => st.length)) paper.push({ y: w.publication_year, t: w.title || 'Untitled', j: w.primary_location?.source?.display_name || '', d: w.doi || w.id, c: w.cited_by_count || 0, a, themen: w.primary_topic ? [w.primary_topic.display_name] : [], worte: (w.keywords || []).map(k => k.display_name) });
+  melde('Searching OpenAlex …');
+  const erste = await hole('works', { ...werte, filter: grund, page: 1 }, o); gesamt = erste.meta.count; if (!gesamt) throw { text: 'OpenAlex found no papers for these filters.' };
+  soll = key ? gesamt : Math.min(gesamt, OHNE_KEY);
+  JE = Math.min(JE, erste.meta.per_page || JE); nimm(erste); orteNach(100);
+  if (soll <= OHNE_KEY) {          // so weit reichen Seitenzahlen
+    const seiten = Math.ceil(soll / JE); let n = 2; await Promise.all(Array.from({ length: 4 }, () => versuche(async () => { while (n <= seiten && weiter()) await seite({ page: n++ }); })));
+    if (soll < gesamt) ende ||= 'more needs an API key';
+  } else await versuche(async () => {          // darüber geht es nur der Reihe nach: vier Reihen nach Jahren, jede beginnt mit den meistzitierten
+    const jahre = (await hole('works', { filter: grund, group_by: 'publication_year', per_page: 200 }, o)).group_by.map(g => [+g.key, g.count]).filter(([y]) => y).sort((x, y) => x[0] - y[0]);
+    const viertel = jahre.reduce((s, [, n]) => s + n, 0) / 4, reihen = []; let von = '', n = 0;
+    jahre.forEach(([y, m], i) => { n += m; if (i === jahre.length - 1) reihen.push(`${von}-`); else if (n >= viertel && reihen.length < 3) { reihen.push(`${von}-${y}`); von = y + 1; n = 0; } });
+    await Promise.all(reihen.map(r => versuche(async () => { let cursor = '*'; while (cursor && weiter()) { const d = await seite({ cursor }, r === '-' ? '' : ',publication_year:' + r); cursor = d.results.length ? d.meta.next_cursor : null; } })));
   });
-  if (!paper.length) throw { text: 'OpenAlex found papers, but none of them names an institute that can be placed on the map.' };
-  streue(S); const g = gruppiere(paper);
-  return { quelle: 'OpenAlex', gesamt, geladen: werke.length, S, A, P: paper.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art };
+  melde(`Locating ${zahl(inst.size)} institutes …`, .92); await orteNach(1);
+
+  // Nur Institute mit Ort bekommen eine Nummer auf der Karte
+  const S = [], nr = [...inst.keys()].map(id => { const i = orte.get(id), g = i?.geo; if (!g || g.latitude == null || g.longitude == null) return -1; S.push([i.display_name, g.latitude, g.longitude, 0, i.country_code || g.country_code || '']); return S.length - 1; });
+  const P = []; for (const p of paper.values()) { p.a.forEach(a => a[1] = a[1].map(i => nr[i]).filter(i => i >= 0)); if (p.y && p.a.some(a => a[1].length)) P.push(p); }
+  if (!P.length) throw { text: 'OpenAlex found papers, but none of them names an institute that can be placed on the map.' };
+  P.sort((x, y) => y.c - x.c); streue(S); const g = gruppiere(P);
+  return { quelle: 'OpenAlex', gesamt, geladen: paper.size, ende: paper.size < gesamt ? ende : '', S, A, P: P.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art };
 }
