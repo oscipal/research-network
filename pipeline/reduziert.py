@@ -2,7 +2,7 @@
 
 Übrig bleiben je Paper: Jahr, Anwendung und die Institute je Autor, ohne Reihenfolge.
 Titel, Autorennamen, Zeitschrift, DOI und Zitate fallen weg.
-paper.json: [Jahr, Anwendung 0-7, [[Institute eines Autors], ...]]
+paper.json: [Jahr, Anwendung 0-9, [[Institute eines Autors], ...]]
 """
 import collections, json
 from pathlib import Path

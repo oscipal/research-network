@@ -4,7 +4,7 @@
 <meta name="claude:search" content="Interactive world map of the institutes behind SMOS papers from a Scopus export. Dots are institutes, coloured by application, and lines are joint papers, thicker for more papers. Zooming out groups nearby institutes; a timeline filters or plays the years, and buttons filter by application. Also: collaboration network, co-author map, bibliometric map.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1514);--land:light-dark(#e4e5e1,#263230);--grenze:light-dark(#fff,#0e1514);--ink:light-dark(#141a19,#eef2f0);--leise:light-dark(#5b6563,#a3b0ad);--rand:light-dark(#d3d7d4,#33413e);--linie:light-dark(#5f6c69,#93a29e);--k0:light-dark(#823d0f,#ab5c08);--k1:light-dark(#1979fc,#2f62f4);--k2:light-dark(#32cbdb,#0fd0ff);--k3:light-dark(#7b01b2,#ab86cb);--k4:light-dark(#428f00,#5ea66d);--k5:light-dark(#e6a929,#eeb218);--k6:light-dark(#e74693,#cd0086);--k7:light-dark(#8b9391,#7f8a87)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1514);--land:light-dark(#e4e5e1,#263230);--grenze:light-dark(#fff,#0e1514);--ink:light-dark(#141a19,#eef2f0);--leise:light-dark(#5b6563,#a3b0ad);--rand:light-dark(#d3d7d4,#33413e);--linie:light-dark(#5f6c69,#93a29e);--k0:light-dark(#823d0f,#ab5c08);--k1:light-dark(#1979fc,#2f62f4);--k2:light-dark(#32cbdb,#0fd0ff);--k3:light-dark(#7b01b2,#ab86cb);--k4:light-dark(#428f00,#5ea66d);--k5:light-dark(#e6a929,#eeb218);--k6:light-dark(#e74693,#cd0086);--k7:light-dark(#113366,#dfe8ff);--k8:light-dark(#ccdd00,#d4f000);--k9:light-dark(#8b9391,#7f8a87)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -18,10 +18,12 @@ button{cursor:pointer}button:hover{border-color:var(--ink)}
 #quelle{display:flex;flex-wrap:wrap;gap:6px}#quelle:empty{display:none}
 #oben{grid-area:oben;padding:8px 12px;display:flex;gap:6px 12px;align-items:start}#aktionen{display:flex;gap:6px;flex:none}#aktionen button{font-size:14px;font-weight:600}
 #export{display:flex;gap:7px;align-items:center}#export svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#filter{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
-#oben:has(#quelle>*) #filter{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:1100px){#filter{grid-template-columns:repeat(4,minmax(0,1fr))}#oben:has(#quelle>*){flex-direction:column-reverse;align-items:stretch}}
-#filter button{--f:var(--k7);display:flex;gap:8px;align-items:center;min-height:40px;padding:4px 9px;font-size:13px;line-height:1.15;text-align:left;border-color:transparent;background:color-mix(in srgb,var(--f) 13%,var(--bg))}#filter button:hover{border-color:var(--f)}
+#filter{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
+#oben:has(#quelle>*) #filter{grid-template-columns:repeat(5,minmax(0,1fr))}
+#filter button{--f:var(--k9);display:flex;gap:8px;align-items:center;min-height:40px;padding:4px 9px;font-size:13px;line-height:1.15;text-align:left;border-color:transparent;background:color-mix(in srgb,var(--f) 13%,var(--bg))}
+@media(max-width:1500px){#filter{grid-template-columns:repeat(5,minmax(0,1fr))}#filter button{min-height:32px;padding-block:2px}}
+@media(max-width:1100px){#oben:has(#quelle>*){flex-direction:column-reverse;align-items:stretch}}
+#filter button:hover{border-color:var(--f)}
 #filter span{flex:1}#filter b{font-weight:600;font-variant-numeric:tabular-nums}
 #filter [aria-pressed=false]{background:none;border-color:var(--rand);color:var(--leise)}#filter [aria-pressed=false] .pkt{opacity:.35}#filter [aria-pressed=false] b{font-weight:400}
 #alleK{font-size:14px;font-weight:600}
