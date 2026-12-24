@@ -92,7 +92,7 @@ function strich(l, farbe, stark) {
   ctx.globalAlpha = 1;
 }
 const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
-function zeichne(dpr = devicePixelRatio || 1, oben = 0) {
+function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {          // blass: bei Auswahl den Rest abschwächen
   ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.land; ctx.fill(landPfad); ctx.strokeStyle = farben.grenze; ctx.lineWidth = 1 / T.k; ctx.stroke(grenzPfad); ctx.restore();
   const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
@@ -103,7 +103,7 @@ function zeichne(dpr = devicePixelRatio || 1, oben = 0) {
   ctx.textBaseline = 'middle';
   for (const o of N) {
     const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
-    ctx.globalAlpha = wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
+    ctx.globalAlpha = blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
     const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
     for (let k = 0; k < 8; k++) if (o.kz[k]) {
       const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
@@ -291,15 +291,15 @@ const roA = new ResizeObserver(achse);
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
 function aufnahme() {
   const z = { T, L, b, h, wahl, namen, minP, kat: new Set(AN_K), von, bis }; let sch = new Map();
-  const maleIn = (ziel, a, c, schema, dpr, oben) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
+  const maleIn = (ziel, a, c, schema, dpr, oben, blass) => {          // ein Zeitraum auf eine fremde Fläche, die Seite bleibt unverändert
     const alt = { ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE };
     try {
       ({ T, L, b, h, wahl, namen, minP } = z); ctx = ziel; schilder = sch; leseFarben(schema);
-      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben); sch = schilder;
+      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben, blass); sch = schilder;
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, Y0, Y1, KAT, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
