@@ -20,16 +20,18 @@ async function zeige(d) {
 // Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz
 function dialog(titel, felder, knopf, arbeite) {
   let lauf = null; const text = el('p', { role: 'status' }), fehler = el('p', { className: 'fehler', role: 'alert' }), balken = el('progress', { max: 1, hidden: true });
+  const halt = el('button', { type: 'button', textContent: 'Show loaded papers', hidden: true });          // große Suchen vorzeitig beenden
   const los = el('button', { className: 'los', textContent: knopf }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => dlg.close() });
-  const form = el('form', { method: 'dialog' }, el('h2', { textContent: titel }), ...felder, balken, text, fehler, el('div', { className: 'fuss' }, ab, los)), dlg = el('dialog', { className: 'dlg' }, form);
+  const form = el('form', { method: 'dialog' }, el('h2', { textContent: titel }), ...felder, balken, text, fehler, el('div', { className: 'fuss' }, ab, halt, los)), dlg = el('dialog', { className: 'dlg' }, form);
   dlg.setAttribute('aria-label', titel);
   form.onsubmit = async ev => {
-    ev.preventDefault(); if (lauf) return; const l = lauf = new AbortController(), alle = [...form.querySelectorAll('input,select,textarea,.los')];
+    ev.preventDefault(); if (lauf) return; const l = lauf = new AbortController(), genug = new AbortController(), alle = [...form.querySelectorAll('input,select,textarea,.los')];
     alle.forEach(e => e.disabled = true); fehler.textContent = ''; balken.hidden = false; balken.removeAttribute('value');
-    const melde = (t, anteil) => { if (l.signal.aborted) throw l.signal.reason; text.textContent = t; if (anteil !== undefined) balken.value = anteil; };
-    try { const d = await arbeite(l.signal, melde); melde('Drawing the map …', 1); await zeige(d); return; }
+    halt.onclick = () => { genug.abort(); halt.hidden = true; };
+    const melde = (t, anteil, teilweise = false) => { if (l.signal.aborted) throw l.signal.reason; text.textContent = t; if (anteil !== undefined) balken.value = anteil; if (teilweise !== !halt.hidden && !genug.signal.aborted) halt.hidden = !teilweise; };
+    try { const d = await arbeite(l.signal, melde, genug.signal); melde('Drawing the map …', 1); await zeige(d); return; }
     catch (e) { if (!l.signal.aborted) { console.error(e); fehler.textContent = e.text || 'This did not work. Please try again.'; } l.abort(); }
-    lauf = null; alle.forEach(e => e.disabled = false); balken.hidden = true; text.textContent = '';
+    lauf = null; alle.forEach(e => e.disabled = false); balken.hidden = halt.hidden = true; text.textContent = '';
   };
   dlg.onkeydown = e => e.stopPropagation(); dlg.onclose = () => { lauf?.abort(); dlg.remove(); };
   document.body.append(dlg); dlg.showModal();
@@ -61,19 +63,19 @@ function openalex() {
     el('div', { className: 'felder' }, el('label', {}, 'From year', f.von), el('label', {}, 'To year', f.bis), el('label', {}, 'Type', f.typ), el('label', {}, 'Language', f.sprache)),
     el('details', { open: !!(alt.mehr || key.value) }, el('summary', { textContent: 'More filters and API key' }),
       el('label', {}, 'More filters in OpenAlex syntax, separated by commas', f.mehr),
-      el('label', {}, 'OpenAlex API key (optional)', key), el('p', {}, 'Without a key, OpenAlex allows only a few searches a day. You can ', link('get a free key', 'https://openalex.org/settings/api'), '. It is stored only in this browser and sent only to OpenAlex.'))
-  ], 'Search', async (signal, melde) => {
+      el('label', {}, 'OpenAlex API key (optional)', key), el('p', {}, 'Without a key, OpenAlex gives at most 10,000 papers per search, and about 20,000 a day. You can ', link('get a free key', 'https://openalex.org/settings/api'), ' to load more. It is stored only in this browser and sent only to OpenAlex.'))
+  ], 'Search', async (signal, melde, halt) => {
     const O = await import('./openalex.js'), werte = Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e.value.trim()]));
     if (!werte.worte && !werte.mehr) throw { text: 'Please enter at least one word or filter.' };
     if (werte.von && werte.bis && +werte.von > +werte.bis) throw { text: 'The first year is later than the last year.' };
     merke.setze('openalex-suche', werte); merke.setze('openalex-key', key.value.trim());
-    return { ...await O.suche(werte, { key: key.value.trim(), signal, melde }), name: werte.worte || werte.mehr, filter: O.filter(werte) };
+    return { ...await O.suche(werte, { key: key.value.trim(), signal, halt, melde }), name: werte.worte || werte.mehr, filter: O.filter(werte) };
   });
 }
 
 export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);
 export function methode(d) {
-  const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` The map uses the ${zahl(d.geladen)} most cited of them.` : ''}`;
+  const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` It loaded ${zahl(d.geladen)} of them, the most cited first${d.ende ? ` (${d.ende})` : ''}.` : ''}`;
   const art = { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Colours show the most frequent keywords; each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. ' : 'Institutes come from OpenAlex. '}${zahl(genau)} of the ${zahl(d.S.length)} institutes are placed near their real site, the others only in the right city. Sites: ROR, Wikidata and © OpenStreetMap contributors (ODbL). Cities: ${d.quelle === 'Scopus' ? 'GeoNames (CC BY 4.0)' : 'OpenAlex'}. If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
@@ -83,6 +85,6 @@ export function leiste(d) {
   const $ = i => document.getElementById(i); $('laden').onclick = scopus; $('suchen').onclick = openalex;
   $('vorschau').setAttribute('aria-pressed', !d); $('vorschau').onclick = () => { if (d) location.assign(adresse(false)); };
   if (!d) return;
-  const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers` : `${zahl(n)} papers` }));
+  const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }));
   $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
 }

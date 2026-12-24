@@ -1,6 +1,6 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application or in one colour. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, in a neutral colour, or coloured by application once you filter. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
 You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 
@@ -49,7 +49,7 @@ The map cannot work without the affiliations, and they are not always ticked at 
 3. Choose years, type and language if you like. **More filters and API key** accepts any other [OpenAlex filter](https://help.openalex.org/api/), for example `cited_by_count:>10`.
 4. Click **Search**.
 
-The map loads up to 5,000 papers, the most cited first. Without a key, OpenAlex allows only a few searches a day. A [free API key](https://openalex.org/settings/api) raises that limit. The key is stored only in your browser and sent only to OpenAlex.
+The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A [free API key](https://openalex.org/settings/api) lifts the limit per search and allows about 200,000 papers a day. If the allowance runs out, the map shows what was loaded, and **Show loaded papers** stops a long search early. The key is stored only in your browser and sent only to OpenAlex.
 
 ### Where institutes are placed
 
@@ -71,7 +71,7 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
-| `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages when a push to `main` changes it |
+| `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages, only when started by hand |
 
 Code comments and identifiers are mostly German. The page itself is in English.
 
@@ -85,6 +85,10 @@ python3 -m http.server
 ```
 
 Then open <http://localhost:8000>, or <http://localhost:8000/?data=local> for the full data, if you have built it. D3 and topojson-client load from a CDN, so you need an internet connection.
+
+## Publishing the website
+
+Merging into `main` does not change the website. To publish the current state of `main`, open [Publish website](https://github.com/oscipal/research-network/actions/workflows/pages.yml) under Actions, choose **Run workflow**, keep the branch `main`, and confirm.
 
 ## Building from a Scopus export
 
