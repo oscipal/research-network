@@ -9,7 +9,7 @@ const SCHRITTE = [
   ['#laden', 'Show your own papers', 'Upload a CSV file exported from Scopus. It is read in your browser and not sent anywhere.'],
   ['#suchen', 'Search OpenAlex', 'Find papers by words, years and more, and show them on the map. You don’t need an account.'],
   ['#export', 'Download', 'Save the map as an image or animation, or the papers per year as a chart.'],
-  ['#stand', 'Your papers', 'Click the name to change it. It is also the title of your downloads. The bin removes the papers from this browser.'],
+  ['#stand', 'Your papers', 'Click the name to change it. It is also the title of your downloads. The bin next to Download removes the papers from this browser.'],
   ['#filter', 'Filter', 'Choose one or more colours to show only those papers. The numbers are papers.'],
   ['#filter-knopf', 'Edit filters', 'Change the colours. For your own papers, you can also choose the filters, from their keywords or your own words.'],
   ['#suche', 'Find an institute', 'Type a name to find an institute on the map.'],
