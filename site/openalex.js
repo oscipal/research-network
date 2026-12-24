@@ -1,5 +1,6 @@
 // OpenAlex-Suche -> Karte. Die Abfragen gehen direkt vom Browser an api.openalex.org.
 import { gruppiere, streue } from './netz.js';
+import { ladeCampus } from './campus.js';
 
 const API = 'https://api.openalex.org/', SUCHE = .001, LISTE = .0001, zahl = n => n.toLocaleString('en-GB');          // Preise je Abfrage in Dollar
 const OHNE_KEY = 10000;          // mehr Treffer je Suche gibt OpenAlex nur mit Schlüssel heraus (cursor statt page)
@@ -64,7 +65,7 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   const seite = async (mehr, extra = '') => { laufend++; let d; try { d = await hole('works', { ...werte, filter: grund + extra, ...mehr }, o); } finally { laufend--; } nimm(d); orteNach(100); return d; };
   const versuche = async f => { try { await f(); } catch (e) { if (!e.ende || !o.da) throw e; ende ||= halt?.aborted ? 'stopped early' : e.ende; } };
 
-  melde('Searching OpenAlex …');
+  const liste = ladeCampus(); melde('Searching OpenAlex …');
   const erste = await hole('works', { ...werte, filter: grund, page: 1 }, o); gesamt = erste.meta.count; if (!gesamt) throw { text: 'OpenAlex found no papers for these filters.' };
   soll = key ? gesamt : Math.min(gesamt, OHNE_KEY);
   JE = Math.min(JE, erste.meta.per_page || JE); nimm(erste); orteNach(100);
@@ -80,7 +81,7 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   melde(`Locating ${zahl(inst.size)} institutes …`, .92); await orteNach(1);
 
   // Nur Institute mit Ort bekommen eine Nummer auf der Karte
-  const S = [], nr = [...inst.keys()].map(id => { const i = orte.get(id), g = i?.geo; if (!g || g.latitude == null || g.longitude == null) return -1; S.push([i.display_name, g.latitude, g.longitude, 0, i.country_code || g.country_code || '']); return S.length - 1; });
+  const C = await liste, S = [], nr = [...inst.keys()].map(id => { const i = orte.get(id), g = i?.geo, w = C.nachRor(i?.ror); if (!w && (!g || g.latitude == null || g.longitude == null)) return -1; S.push([i.display_name, w?.la ?? g.latitude, w?.lo ?? g.longitude, w ? 1 : 0, i.country_code || g?.country_code || '']); return S.length - 1; });
   const P = []; for (const p of paper.values()) { p.a.forEach(a => a[1] = a[1].map(i => nr[i]).filter(i => i >= 0)); if (p.y && p.a.some(a => a[1].length)) P.push(p); }
   if (!P.length) throw { text: 'OpenAlex found papers, but none of them names an institute that can be placed on the map.' };
   P.sort((x, y) => y.c - x.c); streue(S); const g = gruppiere(P);

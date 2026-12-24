@@ -1,6 +1,6 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, in a neutral colour, or coloured by application once you filter. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application, or in one neutral colour if you switch the colours off. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
 You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 
@@ -51,6 +51,10 @@ The map cannot work without the affiliations, and they are not always ticked at 
 
 The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A [free API key](https://openalex.org/settings/api) lifts the limit per search and allows about 200,000 papers a day. If the allowance runs out, the map shows what was loaded, and **Show loaded papers** stops a long search early. The key is stored only in your browser and sent only to OpenAlex.
 
+### Where institutes are placed
+
+Institutes in your own papers are looked up in a worldwide list, by name for Scopus and by ROR ID for OpenAlex, and placed near their real site. A match only counts if it is close to a city named in the affiliation. Institutes that are not in the list are placed in their city. The dot's details say which of the two applies.
+
 ### After loading
 
 The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it.
@@ -61,9 +65,11 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 
 | Path | Contents |
 |---|---|
-| `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image and animation export) and `welt.json` (country outlines from Natural Earth) |
+| `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image, animation and line chart downloads), `stil.js` (settings for dots, names, lines and the base map) and `welt.json` (country outlines from Natural Earth) |
 | `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, and the grouping by colour |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
+| `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
+| `site/tour.js` | The overlay that explains the buttons on the first visit |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
 | `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages, only when started by hand |
@@ -126,6 +132,23 @@ OR TITLE-ABS-KEY(brightness)) AND LIMIT-TO(SRCTYPE,"j") AND LIMIT-TO(DOCTYPE,"ar
 
 </details>
 
+## Updating the worldwide institute list
+
+```bash
+cd pipeline
+pip install pyarrow fsspec aiohttp
+python3 campus.py
+```
+
+This downloads about 1.4 GB and takes about 20 minutes. The downloads stay in `pipeline/campus-quellen/`, which Git ignores. Delete that folder to fetch newer data. The script writes two files:
+
+| File | Sites from | Licence |
+|---|---|---|
+| `site/campus.json` | [Wikidata](https://www.wikidata.org) | CC0 |
+| `site/campus-osm.json` | [OpenStreetMap](https://www.openstreetmap.org/copyright), through [Overture Maps](https://overturemaps.org), for institutes without a site in Wikidata | [ODbL](https://opendatacommons.org/licenses/odbl/), © OpenStreetMap contributors |
+
+Names, cities and ROR IDs in both files come from [OpenAlex](https://openalex.org) (CC0), which takes them from [ROR](https://ror.org) (CC0). The list leaves out institutes with fewer than 10 papers in OpenAlex, and sites more than 40 km from the institute's city.
+
 ## Browser test
 
 `test_page.py` checks the page with the full data: it opens the page in Chrome, compares its paper and link counts with the pipeline's, and saves screenshots. Build that data first. The script expects Chrome at `/usr/bin/google-chrome`.
@@ -136,6 +159,8 @@ pip install playwright
 npm install --no-save d3@7.8.5 topojson-client@3.1.0
 python3 test_page.py
 ```
+
+`test_campus.mjs` checks how affiliations are matched to the worldwide institute list. It needs only Node.js: `node pipeline/test_campus.mjs`.
 
 ## How papers are counted
 
