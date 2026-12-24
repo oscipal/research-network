@@ -15,57 +15,66 @@ export function faerbe(KAT, anzahl, frisch) {
   dlg.classList.add('breit'); dlg.style.width = 'min(640px,calc(100vw - 24px))'; zeichne();
 }
 
-const gleich = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase(), VORRAT = 60;
+const VORRAT = 50, MEHR = 500, schmal = matchMedia('(max-width:860px)');
 
 export function bearbeite(d) {
   const W = d.W || LEER, t = teiler(d.P.map(p => p[1]), W), auto = d.W ? t.vorschlag() : null, ART = W.art === 'journal' ? 'journal' : 'keyword', kopie = l => l.map((f, k) => ({ name: f.name, worte: [...f.worte], farbe: d.farben?.[k] || VORGABE[k] }));
   const vonAuto = () => auto.map(l => ({ name: l[0], worte: l })), frei = () => VORGABE.find(p => p !== other && !filter.some(f => f.farbe === p)) || VORGABE[0];
   let other = d.farben?.[HOECHSTENS] || VORGABE[HOECHSTENS], filter = kopie(d.eigen || (auto ? vonAuto() : d.KAT.slice(0, HOECHSTENS).filter(Boolean).map(w => ({ name: w, worte: [w] }))));
-  const stand = el('p', { className: 'anzahl', role: 'status' }), grenze = el('p', { textContent: 'More colours would be hard to tell apart. To cover more, combine several keywords in one filter, or remove a filter first.' }), hinweis = el('p', { textContent: `All ${HOECHSTENS} filters are in use. Choose one under “Add to” to add a keyword to it.` }), liste = el('div'), rest = el('span'), restFarbe = el('p', { className: 'rest' }), vorrat = el('div', { className: 'vorrat' }), suche = el('input', { type: 'search', placeholder: 'Find a ' + ART, autocomplete: 'off' }), ziel = el('select');
-  const neu = el('button', { type: 'button', textContent: 'Add filter', onclick: () => { filter.push({ name: '', worte: [], farbe: frei() }); zeichne(); liste.lastChild.querySelector('input').focus(); } });
-  const zurueck = el('button', { type: 'button', textContent: 'Use automatic filters', hidden: !auto, onclick: () => { other = VORGABE[HOECHSTENS]; filter = vonAuto().map((f, k) => ({ name: f.name, worte: [...f.worte], farbe: VORGABE[k] })); zeichne(); } });
+  // Links die Filter, rechts die Stichwörter des gewählten Filters; auf schmalen Seiten stehen sie direkt unter ihm
+  const stand = el('p', { className: 'anzahl', role: 'status' }), grenze = el('p', { textContent: `More colours would be hard to tell apart. To cover more, give a filter several ${ART}s, or remove a filter first.` }), liste = el('div'), rest = el('span'), restFarbe = el('p', { className: 'rest' });
+  const kopf = el('h3'), suche = el('input', { type: 'search', autocomplete: 'off', placeholder: 'Search or type your own words', ariaLabel: `Search ${ART}s or type your own words` }), vorrat = el('div', { className: 'vorrat' }), wahl = el('div', { className: 'wahl' }, kopf, suche, vorrat), spalte = el('div', { className: 'spalte' });
+  const neu = el('button', { type: 'button', textContent: '+ New filter', onclick: () => { filter.push({ name: '', worte: [], farbe: frei() }); waehle(filter.at(-1)); suche.focus(); wahl.scrollIntoView({ block: 'nearest' }); } });
+  const zurueck = el('button', { type: 'button', textContent: 'Use automatic filters', hidden: !auto, onclick: () => { other = VORGABE[HOECHSTENS]; filter = vonAuto().map((f, k) => ({ name: f.name, worte: [...f.worte], farbe: VORGABE[k] })); waehle(filter[0]); } });
   const reihenfolge = W.namen.map((_, i) => i).sort((x, y) => t.anzahl[y] - t.anzahl[x]);
+  let aktiv = filter[0], menge = VORRAT;
 
-  const benannt = f => { if (!f.name.trim() && f.worte.length) f.name = gross(f.worte[0]); };
-  const dazu = (f, worte) => { for (const w of worte.map(w => w.trim()).filter(Boolean)) if (!f.worte.some(x => gleich(x, w))) f.worte.push(w); benannt(f); };
-  const beschrifteZiel = () => [...ziel.options].forEach(o => { if (o.value !== 'neu') o.textContent = filter[o.value].name || `Filter ${+o.value + 1}`; });
+  const benannt = f => { if (!f.name.trim() && f.worte.length) f.name = gross(f.worte[0]); }, gleich = (a, b) => a.toLowerCase() === b.toLowerCase() || t.nummer(a) !== undefined && t.nummer(a) === t.nummer(b);
+  const hat = (f, w) => f.worte.some(x => gleich(x, w));
+  const waehle = f => { aktiv = f; suche.value = ''; menge = VORRAT; vorrat.scrollTop = 0; zeichne(); vorrat.scrollTop = 0; };
+  // Ein Wort gehört zu höchstens einem Filter: gewählt, wieder entfernt oder von einem anderen herübergeholt
+  function schalte(w) { const an = !hat(aktiv, w); filter.forEach(f => { f.worte = f.worte.filter(x => !gleich(x, w)); }); if (an) { aktiv.worte.push(W.namen[t.nummer(w)] ?? w); benannt(aktiv); } zeichne(); }
   function zaehle() {
     const n = new Array(HOECHSTENS + 1).fill(0); t.ordne(filter.map(f => f.worte)).forEach(k => n[k]++);
-    [...liste.children].forEach((z, k) => z.querySelector('b').textContent = zahl(n[k])); rest.textContent = `Other: ${zahl(n[HOECHSTENS])} of ${zahl(d.P.length)} papers fit no filter.`;
+    [...liste.children].forEach((z, k) => { z.querySelector('b').textContent = zahl(n[k]); }); rest.textContent = `Other: ${zahl(n[HOECHSTENS])} of ${zahl(d.P.length)} papers fit no filter.`;
   }
+  const ueberschrift = () => { kopf.textContent = !aktiv ? `Add a filter to choose its ${ART}s` : `${gross(ART)}s for ${aktiv.name.trim() ? `“${aktiv.name.trim()}”` : 'the new filter'}`; };
   function zeigeVorrat() {
-    const q = suche.value.trim().toLowerCase(), belegt = new Set(filter.flatMap(f => f.worte.map(t.nummer))), alle = reihenfolge.filter(i => !q || W.namen[i].toLowerCase().includes(q)), voll = ziel.value === 'neu' && filter.length >= HOECHSTENS;
-    hinweis.hidden = !voll; vorrat.replaceChildren(...alle.slice(0, VORRAT).map(i => el('button', { type: 'button', className: 'zeile', disabled: voll || belegt.has(i), onclick: () => { if (ziel.value === 'neu') filter.push({ name: W.namen[i], worte: [W.namen[i]], farbe: frei() }); else dazu(filter[ziel.value], [W.namen[i]]); const oben = vorrat.scrollTop; zeichne(); vorrat.scrollTop = oben; } },
-      el('span', { textContent: W.namen[i] }), el('b', { textContent: zahl(t.anzahl[i]) }))), el('p', { textContent: !W.namen.length ? 'These papers were loaded without keywords. Load them again to choose from a list.' : !alle.length ? 'No match' : alle.length > VORRAT ? `${zahl(alle.length - VORRAT)} more. Type above to find them.` : '' }));
+    const eingabe = suche.value.trim(), q = eingabe.toLowerCase(), alle = reihenfolge.filter(i => !q || W.namen[i].toLowerCase().includes(q)), oben = vorrat.scrollTop;
+    const zeile = (w, anzahl, text = w) => { const an = hat(aktiv, w), woanders = !an && filter.find(f => hat(f, w)), b = el('button', { type: 'button', className: 'zeile', title: an ? 'Remove from this filter' : woanders ? `Move here from “${woanders.name}”` : 'Add to this filter', onclick: () => schalte(w) }, el('i', { className: 'kreuz', textContent: an ? '✓' : '' }), el('span', { textContent: text }, ...(woanders ? [el('small', { textContent: `in ${woanders.name}` })] : [])), el('b', { textContent: zahl(anzahl) })); b.setAttribute('aria-pressed', an); return b; };
+    ueberschrift(); suche.hidden = vorrat.hidden = !aktiv; if (!aktiv) return;
+    const eigenes = q && !alle.some(i => gleich(W.namen[i], eingabe)) ? [zeile(eingabe, t.treffer(eingabe), `“${eingabe}” in any title${ART === 'keyword' ? ' or keyword' : ''}`)] : [], uebrig = alle.length - menge;
+    vorrat.replaceChildren(...eigenes, ...alle.slice(0, menge).map(i => zeile(W.namen[i], t.anzahl[i])),
+      ...(uebrig > 0 ? [el('button', { type: 'button', className: 'mehr', textContent: `Show more (${zahl(uebrig)} left)`, onclick: () => { const n = menge + eigenes.length; menge += MEHR; zeigeVorrat(); vorrat.children[n]?.focus({ preventScroll: true }); } })] : []),
+      el('p', { textContent: !W.namen.length ? 'These papers were loaded without keywords. Load them again to choose from a list, or type your own words above.' : '' })); vorrat.scrollTop = oben;
   }
   function zeichne() {
+    const oben = vorrat.scrollTop, fokus = document.activeElement;
     liste.replaceChildren(...filter.map((f, k) => {
-      const punkt = farbwahl(f.farbe, f.name || 'filter ' + (k + 1), w => { f.farbe = w; }), name = el('input', { value: f.name, placeholder: 'Name', maxLength: 60, ariaLabel: `Name of filter ${k + 1}` }), wort = el('input', { placeholder: 'Add word', ariaLabel: `Add a word to ${f.name || 'filter ' + (k + 1)}` });
-      name.oninput = () => { f.name = name.value; beschrifteZiel(); };
-      name.onchange = () => { if (!f.worte.length && f.name.trim()) { dazu(f, [f.name]); setTimeout(zeichne); } };
-      const nimm = () => { if (!wort.value.trim()) return false; dazu(f, wort.value.split(/[,;]/)); return true; };
-      wort.onchange = () => { if (nimm()) setTimeout(() => zeichne()); };
-      name.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } };
-      wort.onkeydown = e => { if (e.key !== 'Enter' && e.key !== ',') return; e.preventDefault(); if (nimm()) { wort.value = ''; zeichne(); liste.children[k].querySelector('.worte input').focus(); } };
-      const hoch = el('button', { type: 'button', textContent: '↑', title: 'Move up', ariaLabel: `Move ${f.name} up`, disabled: !k, onclick: () => { filter.splice(k - 1, 2, f, filter[k - 1]); zeichne(); } });
-      const weg = el('button', { type: 'button', textContent: '×', title: 'Remove filter', ariaLabel: `Remove ${f.name}`, onclick: () => { filter.splice(filter.indexOf(f), 1); zeichne(); } });
-      return el('div', { className: 'eintrag' }, punkt, name, el('div', { className: 'worte' }, ...f.worte.map(w => el('button', { type: 'button', textContent: w + ' ×', title: 'Remove this word', onclick: () => { f.worte.splice(f.worte.indexOf(w), 1); zeichne(); } })), wort), el('b'), hoch, weg);
+      const wer = f.name || 'the new filter', farbe = farbwahl(f.farbe, wer, w => { f.farbe = w; }), name = el('input', { value: f.name, placeholder: 'Name', maxLength: 60, ariaLabel: `Name of filter ${k + 1}` });
+      name.oninput = () => { f.name = name.value; ueberschrift(); }; name.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } };
+      const hoch = el('button', { type: 'button', textContent: '↑', title: 'Move up', ariaLabel: `Move ${wer} up`, disabled: !k, onclick: () => { filter.splice(k - 1, 2, f, filter[k - 1]); zeichne(); } });
+      const weg = el('button', { type: 'button', textContent: '×', title: 'Remove filter', ariaLabel: `Remove ${wer}`, onclick: () => { filter.splice(k, 1); if (f === aktiv) waehle(filter[Math.min(k, filter.length - 1)]); else zeichne(); } });
+      const mehr = el('button', { type: 'button', className: 'plus', textContent: `+ ${gross(ART)}`, title: `Choose ${ART}s for this filter`, onclick: () => { waehle(f); suche.focus(); } });
+      const z = el('div', { className: 'eintrag' + (f === aktiv ? ' aktiv' : '') }, farbe, name, el('div', { className: 'worte' }, ...f.worte.map(w => el('button', { type: 'button', textContent: w + '\u00a0×', title: `Remove this ${ART}`, onclick: () => { f.worte = f.worte.filter(x => x !== w); zeichne(); } })), mehr), el('b', { title: 'Papers' }), hoch, weg);
+      z.onclick = e => { if (f !== aktiv && !e.target.closest('button,input')) waehle(f); }; name.onfocus = () => { if (f !== aktiv) { waehle(f); liste.children[k].querySelector('input:not([type=color])').focus(); } };
+      return z;
     }));
-    const w = ziel.value; ziel.replaceChildren(new Option('New filter', 'neu'), ...filter.map((_, k) => new Option('', k))); beschrifteZiel(); ziel.value = w && ziel.querySelector(`[value="${w}"]`) ? w : 'neu';
+    if (schmal.matches && aktiv) liste.children[filter.indexOf(aktiv)].append(wahl); else spalte.append(wahl);
     restFarbe.replaceChildren(farbwahl(other, 'Other', w => { other = w; }), rest); const voll = filter.length >= HOECHSTENS; neu.disabled = voll; grenze.hidden = !voll;
-    stand.replaceChildren(el('b', { textContent: `${filter.length} of ${HOECHSTENS} filters` }), ', plus Other for all papers that fit none'); zaehle(); zeigeVorrat();
+    stand.replaceChildren(el('b', { textContent: `${filter.length} of ${HOECHSTENS} filters` }), ', plus Other for all papers that fit none'); zaehle(); zeigeVorrat(); vorrat.scrollTop = oben; if (fokus === suche) suche.focus();
   }
-  suche.oninput = ziel.onchange = zeigeVorrat; suche.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+  suche.oninput = () => { menge = VORRAT; zeigeVorrat(); vorrat.scrollTop = 0; };
+  suche.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const w = suche.value.trim(); if (w && aktiv && !hat(aktiv, w)) { schalte(w); suche.value = ''; zeigeVorrat(); } };
 
   const dlg = dialog('Edit filters', [
-    el('p', { textContent: `Each filter finds papers by the words in their ${W.art === 'journal' ? 'titles, or by journal' : 'keywords and titles'}. Every paper counts for one filter; if several fit equally well, the lowest one gets it, so put broad filters at the top and specific ones below.` }),
-    el('div', { className: 'teile' }, el('div', {}, stand, grenze, liste, restFarbe, el('div', { className: 'knopfzeile' }, neu, zurueck)),
-      el('div', {}, el('label', {}, `${gross(ART)}s in your papers`, suche), el('label', {}, 'Add to', ziel), hinweis, vorrat))
+    el('p', { textContent: `Click a filter, then tick the ${ART}s it should cover. Every paper counts for one filter. If several fit equally well, the lowest one gets it, so put broad filters at the top.` }),
+    el('div', { className: 'teile' }, el('div', {}, stand, grenze, liste, restFarbe, el('div', { className: 'knopfzeile' }, neu, zurueck)), spalte)
   ], 'Apply', async () => {
-    const l = filter.filter(f => f.worte.length); if (!l.length) throw { text: 'Please add at least one filter with a word.' }; l.forEach(benannt);
+    const l = filter.filter(f => f.worte.length); if (!l.length) throw { text: `Please add at least one filter with a ${ART}.` }; l.forEach(benannt);
     const wieAuto = auto && l.length === auto.length && l.every((f, k) => f.name === auto[k][0] && f.worte.length === auto[k].length && f.worte.every((w, i) => w === auto[k][i]));
     const farben = [...VORGABE]; l.forEach((f, k) => farben[k] = f.farbe); farben[HOECHSTENS] = other;
     return { ...filtere(d, wieAuto ? null : l.map(f => ({ name: f.name.trim(), worte: f.worte })), t), farben: eigene(farben) };
   });
-  dlg.classList.add('breit'); zeichne();
+  dlg.classList.add('breit'); schmal.addEventListener('change', zeichne); dlg.addEventListener('close', () => schmal.removeEventListener('change', zeichne)); zeichne();
 }

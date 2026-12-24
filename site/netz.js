@@ -82,7 +82,7 @@ export function teiler(titel, W) {
     }
     return wahl.sort((x, y) => von[y].length - von[x].length).map(w => [W.namen[w]]);
   };
-  return { ordne, vorschlag, nummer, anzahl: von.map(l => l.length) };
+  return { ordne, vorschlag, nummer, treffer: wort => finde(wort).weit.reduce((s, z) => s + (z > 0), 0), anzahl: von.map(l => l.length) };
 }
 const mitOther = (namen, kat) => { const l = new Array(HOECHSTENS + 1).fill(null); namen.forEach((t, k) => l[k] = t); if (kat.includes(OTHER)) l[OTHER] = 'Other'; return l; };
 
