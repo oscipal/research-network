@@ -6,7 +6,7 @@ const gleich = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase(), VORR
 
 export function bearbeite(d) {
   const W = d.W || LEER, t = teiler(d.P.map(p => p[1]), W), auto = d.W ? t.vorschlag() : null, ART = W.art === 'journal' ? 'journal' : 'keyword', kopie = l => l.map(f => ({ name: f.name, worte: [...f.worte] }));
-  const automatisch = () => auto.map(w => ({ name: w, worte: [w] }));
+  const automatisch = () => auto.map(l => ({ name: l[0], worte: [...l] }));
   let filter = d.eigen ? kopie(d.eigen) : auto ? automatisch() : d.KAT.slice(0, HOECHSTENS).filter(Boolean).map(w => ({ name: w, worte: [w] }));
   const liste = el('div'), rest = el('p'), vorrat = el('div', { className: 'vorrat' }), suche = el('input', { type: 'search', placeholder: 'Find a ' + ART, autocomplete: 'off' }), ziel = el('select');
   const neu = el('button', { type: 'button', textContent: 'Add filter', onclick: () => { filter.push({ name: '', worte: [] }); zeichne(); liste.lastChild.querySelector('input').focus(); } });
@@ -44,12 +44,12 @@ export function bearbeite(d) {
   suche.oninput = ziel.onchange = zeigeVorrat; suche.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 
   const dlg = dialog('Edit filters', [
-    el('p', { textContent: `Each filter finds papers by the words in their ${W.art === 'journal' ? 'titles, or by journal' : 'keywords and titles'}. Every paper counts for one filter; if several fit equally well, the higher one gets it. You can have up to ${HOECHSTENS} filters plus Other.` }),
+    el('p', { textContent: `Each filter finds papers by the words in their ${W.art === 'journal' ? 'titles, or by journal' : 'keywords and titles'}. Every paper counts for one filter; if several fit equally well, the lowest one gets it, so put broad filters at the top and specific ones below. You can have up to ${HOECHSTENS} filters plus Other.` }),
     el('div', { className: 'teile' }, el('div', {}, liste, rest, el('div', { className: 'knopfzeile' }, neu, zurueck)),
       el('div', {}, el('label', {}, `${gross(ART)}s in your papers`, suche), el('label', {}, 'Add to', ziel), vorrat))
   ], 'Apply', async () => {
     const l = filter.filter(f => f.worte.length); if (!l.length) throw { text: 'Please add at least one filter with a word.' }; l.forEach(benannt);
-    const wieAuto = auto && l.length === auto.length && l.every((f, k) => f.name === auto[k] && f.worte.length === 1 && f.worte[0] === auto[k]);
+    const wieAuto = auto && l.length === auto.length && l.every((f, k) => f.name === auto[k][0] && f.worte.length === auto[k].length && f.worte.every((w, i) => w === auto[k][i]));
     return filtere(d, wieAuto ? null : l.map(f => ({ name: f.name.trim(), worte: f.worte })), t);
   });
   dlg.classList.add('breit'); zeichne();
