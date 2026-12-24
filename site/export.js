@@ -8,12 +8,13 @@ const SCHRIFT = '"Instrument Sans",system-ui,sans-serif';
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const feld = (text, werte, wert) => { const s = el('select', {}, ...werte.map(([v, t]) => new Option(t, v))); s.value = wert; return { s, l: el('label', {}, text, s) }; };
 const zeitraum = (a, c) => a === c ? `${a}` : `${a} to ${c}`;
+const sortiert = m => [...m].sort((x, y) => x - y), zahl = K => K.KAT.filter(Boolean).length, gefiltert = K => K.kat.size < zahl(K);
 const pause = () => new Promise(r => setTimeout(r));
 
 // Legende auf die Breite umbrechen: [Text, Farbe, x, Zeile]
-function legende(ctx, K, farben) {
+function legende(ctx, K, farben, bunt) {
   ctx.font = `500 13px ${SCHRIFT}`;
-  const linien = K.wahl?.typ === 'inst' ? 1 : K.minP, teile = [...K.kat].sort((x, y) => x - y).map(k => [K.KAT[k], farben['k' + k]]);
+  const linien = K.wahl?.typ === 'inst' ? 1 : K.minP, teile = bunt ? sortiert(K.kat).map(k => [K.KAT[k], farben['k' + k]]) : gefiltert(K) ? [['Only ' + (K.kat.size < 4 ? sortiert(K.kat).map(k => K.KAT[k]).join(' · ') : `${K.kat.size} of ${zahl(K)} ${K.ARTEN}`), null]] : [];
   teile.push(['Dot size = papers', null]);
   if (linien < Infinity) teile.push(['Line width = joint papers' + (linien > 1 ? ` (${linien} or more)` : ''), null]);
   return umbrich(ctx, teile, K.b);
@@ -24,13 +25,13 @@ function umbrich(ctx, teile, breite) {
 }
 
 // Zeitachse wie auf der Seite, aber alle Jahre in voller Farbe; Strich und Knöpfe zeigen den Zeitraum a bis c
-function zeitachse(ctx, K, farben, y0, a, c) {
+function zeitachse(ctx, K, farben, y0, a, c, bunt) {
   const n = K.Y1 - K.Y0 + 1, st = (K.b - 32) / (n - .14), bw = st * .86, u = y0 + 76, x = y => 16 + (y - K.Y0) * st, jedes = bw < 40 ? Math.ceil(36 / bw) : 1;
   const jahre = Array.from({ length: n }, (_, i) => { const z = [...K.jk.get(K.Y0 + i) || []].map((v, k) => K.kat.has(k) ? v : 0); return { y: K.Y0 + i, z, summe: z.reduce((p, q) => p + q, 0) }; });
   const mass = 54 / Math.max(1, ...jahre.map(j => j.summe));
   ctx.globalAlpha = 1; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = `500 13px ${SCHRIFT}`;
   for (const { y, z, summe } of jahre) {
-    let yy = u; z.forEach((v, k) => { if (v) { yy -= v * mass; ctx.fillStyle = farben['k' + k]; ctx.fillRect(x(y), yy, bw, v * mass); } });
+    let yy = u; if (!bunt) { yy -= summe * mass; ctx.fillStyle = farben.ein; ctx.fillRect(x(y), yy, bw, u - yy); } else z.forEach((v, k) => { if (v) { yy -= v * mass; ctx.fillStyle = farben['k' + k]; ctx.fillRect(x(y), yy, bw, v * mass); } });
     ctx.fillStyle = farben.leise; if (bw > 24 && summe) ctx.fillText(summe, x(y) + bw / 2, yy - 5);
     if ((y - K.Y0) % jedes === 0) ctx.fillText(bw < 14 ? "'" + String(y).slice(2) : y, x(y) + bw / 2, u + 19);
   }
@@ -39,16 +40,16 @@ function zeitachse(ctx, K, farben, y0, a, c) {
 }
 
 // Fläche mit längster Seite `lang`; bild(a, c) malt den Zeitraum a bis c darauf
-function flaeche(K, { lang, schema, rahmen, achse, blass }, cv = el('canvas')) {
-  const ctx = cv.getContext('2d', { willReadFrequently: true }), farben = K.farbenFuer(schema), leg = rahmen ? legende(ctx, K, farben) : [];
+function flaeche(K, { lang, schema, rahmen, achse, blass, bunt }, cv = el('canvas')) {
+  const ctx = cv.getContext('2d', { willReadFrequently: true }), farben = K.farbenFuer(schema), leg = rahmen ? legende(ctx, K, farben, bunt) : [];
   const oben = rahmen ? KOPF : 0, mitte = achse ? ACHSE : 0, unten = mitte + (rahmen ? leg.at(-1)[3] * 20 + 40 : 0), H = K.h + oben + unten, s = lang / Math.max(K.b, H);
   cv.width = Math.round(K.b * s / 2) * 2; cv.height = Math.round(H * s / 2) * 2;          // H.264 braucht gerade Maße
   K.neueFolge();
   return { cv, ctx, farben, bild(a, c) {
-    K.maleIn(ctx, a, c, schema, s, oben, blass);
+    K.maleIn(ctx, a, c, schema, s, oben, blass, bunt);
     if (!rahmen && !achse) return;
     ctx.setTransform(s, 0, 0, s, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, K.b + 2, oben); ctx.fillRect(0, oben + K.h, K.b + 2, unten + 2);
-    if (achse) zeitachse(ctx, K, farben, oben + K.h, a, c);
+    if (achse) zeitachse(ctx, K, farben, oben + K.h, a, c, bunt);
     if (!rahmen) return;
     ctx.textBaseline = 'middle'; ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`;
     ctx.textAlign = 'left'; ctx.fillText(K.titel, 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
@@ -60,13 +61,13 @@ function maleLegende(ctx, leg, farben, y0) {
   for (const [t, f, x, z] of leg) { const y = y0 + z * 20; if (f) { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x + 5.5, y, 5.5, 0, 7); ctx.fill(); } ctx.fillStyle = farben.leise; ctx.fillText(t, x + (f ? 17 : 0), y); }
 }
 
-// Liniendiagramm: Paper pro Jahr von a bis c, insgesamt oder je Anwendung, mit dem Filter der Seite
-function diagramm(K, a, c, { lang, schema, rahmen, einzeln }, cv = el('canvas')) {
-  const B = 960, H = 540, s = lang / B, farben = K.farbenFuer(schema), ctx = cv.getContext('2d'), kat = [...K.kat].sort((x, y) => x - y);
+// Liniendiagramm: Paper pro Jahr von a bis c, insgesamt oder je Anwendung, für die Anwendungen in `kat`
+function diagramm(K, a, c, { lang, schema, rahmen, einzeln, kat: menge }, cv = el('canvas')) {
+  const B = 960, H = 540, s = lang / B, farben = K.farbenFuer(schema), ctx = cv.getContext('2d'), kat = sortiert(menge);
   cv.width = B * s; cv.height = H * s; ctx.setTransform(s, 0, 0, s, 0, 0); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, B, H);
   const jahre = Array.from({ length: c - a + 1 }, (_, i) => a + i), wert = (y, k) => K.jk.get(y)?.[k] || 0;
   const reihen = einzeln ? kat.map(k => [farben['k' + k], jahre.map(y => wert(y, k))]) : [[farben.ink, jahre.map(y => kat.reduce((n, k) => n + wert(y, k), 0))]];
-  ctx.font = `500 13px ${SCHRIFT}`; const leg = rahmen && einzeln ? umbrich(ctx, kat.map(k => [K.KAT[k], farben['k' + k]]), B) : [];
+  ctx.font = `500 13px ${SCHRIFT}`; const leg = rahmen && einzeln && kat.length > 1 ? umbrich(ctx, kat.map(k => [K.KAT[k], farben['k' + k]]), B) : [];
   const hoch = Math.max(1, ...reihen.flatMap(r => r[1])), roh = hoch / 5, zehn = 10 ** Math.floor(Math.log10(roh)), schritt = Math.max(1, [1, 2, 5, 10].find(f => f * zehn >= roh) * zehn), max = Math.ceil(hoch / schritt) * schritt;
   const x0 = 56, x1 = B - 28, y0 = rahmen ? 72 : 28, y1 = H - 36 - (leg.length ? leg.at(-1)[3] * 20 + 34 : 0), x = i => jahre.length > 1 ? x0 + i / (jahre.length - 1) * (x1 - x0) : (x0 + x1) / 2, y = v => y1 - v / max * (y1 - y0);
   ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
@@ -77,8 +78,7 @@ function diagramm(K, a, c, { lang, schema, rahmen, einzeln }, cv = el('canvas'))
     ctx.strokeStyle = ctx.fillStyle = f; ctx.lineWidth = einzeln ? 2 : 2.5; ctx.beginPath(); w.forEach((v, i) => ctx.lineTo(x(i), y(v))); ctx.stroke();
     if (!einzeln || jahre.length === 1) w.forEach((v, i) => { ctx.beginPath(); ctx.arc(x(i), y(v), 4, 0, 7); ctx.fill(); });
   }
-  if (!einzeln) { const w = reihen[0][1], i = w.indexOf(hoch); if (i >= 0) { ctx.fillStyle = farben.ink; ctx.font = `700 13px ${SCHRIFT}`; ctx.fillText(hoch, x(i), y(hoch) - 14); } }          // nur der Höchstwert steht am Punkt
-  if (rahmen) { ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'left'; ctx.fillText(einzeln ? 'Papers per year by ' + K.ART : kat.length < K.KAT.filter(Boolean).length ? 'Papers per year, filtered by ' + K.ART : 'Papers per year', 16, KOPF / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), B - 16, KOPF / 2); }
+  if (rahmen) { ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'left'; ctx.fillText(kat.length === 1 ? 'Papers per year: ' + K.KAT[kat[0]] : einzeln ? 'Papers per year by ' + K.ART : kat.length < zahl(K) ? `Papers per year, ${kat.length} of ${zahl(K)} ${K.ARTEN}` : 'Papers per year', 16, KOPF / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), B - 16, KOPF / 2); }
   ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`; maleLegende(ctx, leg, farben, y1 + 50);
   return cv;
 }
@@ -130,27 +130,33 @@ export function oeffne(K) {
   const groesse = feld('Size', [[1920, '1920 px'], [3840, '3840 px']], 1920), gross = feld('Size', [[1280, '1280 px'], [1920, '1920 px']], 1280);
   const format = feld('Format', [['video', 'Video'], ['gif', 'GIF']], 'video'), modus = feld('Years', [['kum', 'Cumulative'], ['jahr', 'Year by year']], K.modus);
   const tempo = feld('Speed', [[.5, '0.5×'], [1, '1×'], [2, '2×'], [4, '4×']], K.tempo), grund = feld('Background', [['light', 'Light'], ['dark', 'Dark']], dunkel ? 'dark' : 'light');
-  const linien = feld('Lines', [['alle', 'All papers'], ['einzeln', 'By ' + K.ART]], 'alle');
+  const linien = feld('Lines', [['alle', 'Total'], ['einzeln', 'One per ' + K.ART]], 'alle'), farbe = feld('Colours', [['bunt', 'By ' + K.ART], ['ein', 'One colour']], K.bunt ? 'bunt' : 'ein');
+  // Auswahl für das Liniendiagramm, bedient wie die Filter der Seite: der erste Klick wählt allein aus, weitere kommen dazu
+  const alleK = [...K.KAT.keys()].filter(k => K.KAT[k]), kat = new Set(K.kat); let linienFrei = true;
+  const setze = f => { f(); if (!kat.size) alleK.forEach(k => kat.add(k)); if (linienFrei) linien.s.value = kat.size < alleK.length ? 'einzeln' : 'alle'; zeige(); };
+  const wahlK = alleK.map(k => { const p = el('i', { className: 'pkt' }); p.style.background = `var(--k${k})`; return el('button', { type: 'button', onclick: () => setze(() => { if (kat.size === alleK.length) { kat.clear(); kat.add(k); } else if (!kat.delete(k)) kat.add(k); }) }, p, K.KAT[k]); });
+  const wieder = el('button', { type: 'button', className: 'alle', textContent: 'All ' + K.ARTEN, onclick: () => setze(() => alleK.forEach(k => kat.add(k))) }), auswahl = el('div', { className: 'auswahl' }, ...wahlK, wieder);
+  auswahl.setAttribute('role', 'group'); auswahl.setAttribute('aria-label', 'Show ' + K.ARTEN); linien.s.onchange = () => { linienFrei = false; }; if (kat.size < alleK.length) linien.s.value = 'einzeln';
   const haken = el('input', { type: 'checkbox', checked: true }), hakenA = el('input', { type: 'checkbox', checked: true }), zeileA = el('label', { className: 'haken' }, hakenA, 'Timeline with papers per year'), vor = el('canvas'), text = el('p'), fehler = el('p'), balken = el('progress', { hidden: true });
   vor.setAttribute('role', 'img'); vor.setAttribute('aria-label', 'Preview'); fehler.setAttribute('role', 'alert');
   const los = el('button', { type: 'button', className: 'los', textContent: 'Download' }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => laeuft ? laeuft.ab = true : dlg.close() });
-  const felder = el('div', { className: 'felder' }, format.l, modus.l, tempo.l, groesse.l, gross.l, grund.l, linien.l);
-  const dlg = el('dialog', { id: 'exp' }, el('h2', { textContent: 'Download' }), el('div', { className: 'art' }, ...art), vor, felder, el('label', { className: 'haken' }, haken, 'Title and legend'), zeileA, text, balken, fehler, el('div', { className: 'fuss' }, ab, los));
+  const felder = el('div', { className: 'felder' }, format.l, modus.l, tempo.l, groesse.l, gross.l, grund.l, farbe.l, linien.l);
+  const dlg = el('dialog', { id: 'exp' }, el('h2', { textContent: 'Download' }), el('div', { className: 'art' }, ...art), vor, felder, auswahl, el('label', { className: 'haken' }, haken, 'Title and legend'), zeileA, text, balken, fehler, el('div', { className: 'fuss' }, ab, los));
   dlg.setAttribute('aria-label', 'Download');
 
   const spanne = () => K.von === K.bis ? [K.Y0, K.Y1] : [K.von, K.bis];          // ein einzelnes Jahr lässt sich nicht abspielen
   const schritte = () => { const [a, c] = spanne(); return Array.from({ length: c - a + 1 }, (_, i) => [modus.s.value === 'kum' ? a : a + i, a + i]); };
-  const ms = () => 1500 / +tempo.s.value, optionen = lang => ({ lang, schema: grund.s.value, rahmen: haken.checked, achse: animation && hakenA.checked, blass: !animation, einzeln: linien.s.value === 'einzeln' });
+  const ms = () => 1500 / +tempo.s.value, optionen = lang => ({ lang, schema: grund.s.value, rahmen: haken.checked, achse: animation && hakenA.checked, blass: !animation, einzeln: linien.s.value === 'einzeln', bunt: farbe.s.value === 'bunt', kat });
   function zeige() {
-    art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = was !== 2; fehler.textContent = '';
+    art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = auswahl.hidden = was !== 2; farbe.l.hidden = was === 2; dlg.classList.toggle('linie', was === 2); wahlK.forEach((b, i) => b.setAttribute('aria-pressed', kat.has(alleK[i]))); wieder.hidden = kat.size === alleK.length; fehler.textContent = '';
     const klein = Math.min(1400, 520 * (devicePixelRatio || 1));
-    if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years and filters you have chosen on the page.'; return; }
+    if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years you have chosen on the page.'; return; }
     const S = schritte(), F = flaeche(K, optionen(klein), vor); F.bild(...(animation ? S.at(-1) : [K.von, K.bis]));
     text.textContent = animation ? `${zeitraum(...spanne())}, ${Math.round((S.length * ms() + HALT) / 1000)} seconds. Uses the map section, filters and names you see now.` : 'Uses the map section, years, filters and names you see now.';
   }
   dlg.onchange = zeige;
   los.onclick = async () => {
-    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, hakenA, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
+    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, hakenA, ...wahlK, wieder, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
     const weiter = i => { if (lauf.ab) throw lauf; balken.max = S.length; balken.value = i; };
     sperre(true); balken.removeAttribute('value'); fehler.textContent = '';
     try {
