@@ -11,12 +11,19 @@ const zeitraum = (a, c) => a === c ? `${a}` : `${a} to ${c}`;
 const sortiert = m => [...m].sort((x, y) => x - y), zahl = K => K.KAT.filter(Boolean).length, gefiltert = K => K.kat.size < zahl(K);
 const pause = () => new Promise(r => setTimeout(r));
 
+// Titel links, Zeitraum rechts; ein langer Titel wird erst kleiner, dann gekürzt
+function kopfzeile(ctx, farben, titel, jahre, B) {
+  ctx.textBaseline = 'middle'; ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'right'; ctx.fillText(jahre, B - 16, KOPF / 2);
+  const platz = B - 56 - ctx.measureText(jahre).width, br = ctx.measureText(titel).width; let t = titel;
+  if (br > platz) ctx.font = `700 ${Math.max(13, 18 * platz / br)}px ${SCHRIFT}`;
+  while (t && ctx.measureText(t === titel ? t : t + '…').width > platz + .5) t = [...t].slice(0, -1).join('');
+  ctx.textAlign = 'left'; ctx.fillText(t === titel ? t : t.trimEnd() + '…', 16, KOPF / 2);
+}
+
 // Legende auf die Breite umbrechen: [Text, Farbe, x, Zeile]
 function legende(ctx, K, farben, bunt) {
   ctx.font = `500 13px ${SCHRIFT}`;
-  const linien = K.wahl?.typ === 'inst' ? 1 : K.minP, teile = bunt ? sortiert(K.kat).map(k => [K.KAT[k], farben['k' + k]]) : gefiltert(K) ? [['Only ' + (K.kat.size < 4 ? sortiert(K.kat).map(k => K.KAT[k]).join(' · ') : `${K.kat.size} of ${zahl(K)} ${K.ARTEN}`), null]] : [];
-  teile.push(['Dot size = papers', null]);
-  if (linien < Infinity) teile.push(['Line width = joint papers' + (linien > 1 ? ` (${linien} or more)` : ''), null]);
+  const teile = bunt ? sortiert(K.kat).map(k => [K.KAT[k], farben['k' + k]]) : gefiltert(K) ? [['Only ' + (K.kat.size < 4 ? sortiert(K.kat).map(k => K.KAT[k]).join(' · ') : `${K.kat.size} of ${zahl(K)} ${K.ARTEN}`), null]] : [];
   return umbrich(ctx, teile, K.b);
 }
 function umbrich(ctx, teile, breite) {
@@ -40,9 +47,9 @@ function zeitachse(ctx, K, farben, y0, a, c, bunt) {
 }
 
 // Fläche mit längster Seite `lang`; bild(a, c) malt den Zeitraum a bis c darauf
-function flaeche(K, { lang, schema, rahmen, achse, blass, bunt }, cv = el('canvas')) {
+function flaeche(K, { lang, schema, rahmen, achse, blass, bunt, titel }, cv = el('canvas')) {
   const ctx = cv.getContext('2d', { willReadFrequently: true }), farben = K.farbenFuer(schema), leg = rahmen ? legende(ctx, K, farben, bunt) : [];
-  const oben = rahmen ? KOPF : 0, mitte = achse ? ACHSE : 0, unten = mitte + (rahmen ? leg.at(-1)[3] * 20 + 40 : 0), H = K.h + oben + unten, s = lang / Math.max(K.b, H);
+  const oben = rahmen ? KOPF : 0, mitte = achse ? ACHSE : 0, unten = mitte + (leg.length ? leg.at(-1)[3] * 20 + 40 : 0), H = K.h + oben + unten, s = lang / Math.max(K.b, H);
   cv.width = Math.round(K.b * s / 2) * 2; cv.height = Math.round(H * s / 2) * 2;          // H.264 braucht gerade Maße
   K.neueFolge();
   return { cv, ctx, farben, bild(a, c) {
@@ -51,8 +58,7 @@ function flaeche(K, { lang, schema, rahmen, achse, blass, bunt }, cv = el('canva
     ctx.setTransform(s, 0, 0, s, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, K.b + 2, oben); ctx.fillRect(0, oben + K.h, K.b + 2, unten + 2);
     if (achse) zeitachse(ctx, K, farben, oben + K.h, a, c, bunt);
     if (!rahmen) return;
-    ctx.textBaseline = 'middle'; ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`;
-    ctx.textAlign = 'left'; ctx.fillText(K.titel, 16, oben / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), K.b - 16, oben / 2);
+    kopfzeile(ctx, farben, titel, zeitraum(a, c), K.b);
     ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`;
     maleLegende(ctx, leg, farben, oben + K.h + mitte + 20);
   } };
@@ -61,8 +67,10 @@ function maleLegende(ctx, leg, farben, y0) {
   for (const [t, f, x, z] of leg) { const y = y0 + z * 20; if (f) { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x + 5.5, y, 5.5, 0, 7); ctx.fill(); } ctx.fillStyle = farben.leise; ctx.fillText(t, x + (f ? 17 : 0), y); }
 }
 
+const diagrammTitel = (K, kat, einzeln) => kat.size === 1 ? 'Papers per year: ' + K.KAT[[...kat][0]] : einzeln ? 'Papers per year by ' + K.ART : kat.size < zahl(K) ? `Papers per year, ${kat.size} of ${zahl(K)} ${K.ARTEN}` : 'Papers per year';
+
 // Liniendiagramm: Paper pro Jahr von a bis c, insgesamt oder je Anwendung, für die Anwendungen in `kat`
-function diagramm(K, a, c, { lang, schema, rahmen, einzeln, kat: menge }, cv = el('canvas')) {
+function diagramm(K, a, c, { lang, schema, rahmen, einzeln, kat: menge, titel }, cv = el('canvas')) {
   const B = 960, H = 540, s = lang / B, farben = K.farbenFuer(schema), ctx = cv.getContext('2d'), kat = sortiert(menge);
   cv.width = B * s; cv.height = H * s; ctx.setTransform(s, 0, 0, s, 0, 0); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, B, H);
   const jahre = Array.from({ length: c - a + 1 }, (_, i) => a + i), wert = (y, k) => K.jk.get(y)?.[k] || 0;
@@ -78,7 +86,7 @@ function diagramm(K, a, c, { lang, schema, rahmen, einzeln, kat: menge }, cv = e
     ctx.strokeStyle = ctx.fillStyle = f; ctx.lineWidth = einzeln ? 2 : 2.5; ctx.beginPath(); w.forEach((v, i) => ctx.lineTo(x(i), y(v))); ctx.stroke();
     if (!einzeln || jahre.length === 1) w.forEach((v, i) => { ctx.beginPath(); ctx.arc(x(i), y(v), 4, 0, 7); ctx.fill(); });
   }
-  if (rahmen) { ctx.fillStyle = farben.ink; ctx.font = `700 18px ${SCHRIFT}`; ctx.textAlign = 'left'; ctx.fillText(kat.length === 1 ? 'Papers per year: ' + K.KAT[kat[0]] : einzeln ? 'Papers per year by ' + K.ART : kat.length < zahl(K) ? `Papers per year, ${kat.length} of ${zahl(K)} ${K.ARTEN}` : 'Papers per year', 16, KOPF / 2); ctx.textAlign = 'right'; ctx.fillText(zeitraum(a, c), B - 16, KOPF / 2); }
+  if (rahmen) kopfzeile(ctx, farben, titel, zeitraum(a, c), B);
   ctx.textAlign = 'left'; ctx.font = `500 13px ${SCHRIFT}`; maleLegende(ctx, leg, farben, y1 + 50);
   return cv;
 }
@@ -123,6 +131,7 @@ function lade(blob, name) {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+const eigeneTitel = {};
 export function oeffne(K) {
   let was = 0, animation = false, laeuft = null;          // was: 0 Bild, 1 Animation, 2 Liniendiagramm
   const dunkel = getComputedStyle(document.documentElement).colorScheme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches);
@@ -137,18 +146,22 @@ export function oeffne(K) {
   const wahlK = alleK.map(k => { const p = el('i', { className: 'pkt' }); p.style.background = `var(--k${k})`; return el('button', { type: 'button', onclick: () => setze(() => { if (kat.size === alleK.length) { kat.clear(); kat.add(k); } else if (!kat.delete(k)) kat.add(k); }) }, p, K.KAT[k]); });
   const auswahl = el('div', { className: 'auswahl' }, ...wahlK);
   auswahl.setAttribute('role', 'group'); auswahl.setAttribute('aria-label', 'Show ' + K.ARTEN); linien.s.onchange = () => { linienFrei = false; }; if (kat.size < alleK.length) linien.s.value = 'einzeln';
+  // Titel: leer gelassen gilt der vorgeschlagene; ein eigener bleibt bis zum Neuladen, getrennt für Karte und Diagramm
+  const vorschlag = () => was === 2 ? diagrammTitel(K, kat, linien.s.value === 'einzeln') : K.titel, artT = () => was === 2 ? 'diagramm' : 'karte';
+  const titel = el('input', { type: 'text', maxLength: 200, autocomplete: 'off' }), zeileT = el('label', { className: 'titel' }, 'Title', titel); titel.oninput = () => { eigeneTitel[artT()] = titel.value; zeige(); };
   const haken = el('input', { type: 'checkbox', checked: true }), hakenA = el('input', { type: 'checkbox', checked: true }), zeileA = el('label', { className: 'haken' }, hakenA, 'Timeline with papers per year'), vor = el('canvas'), text = el('p'), fehler = el('p'), balken = el('progress', { hidden: true });
   vor.setAttribute('role', 'img'); vor.setAttribute('aria-label', 'Preview'); fehler.setAttribute('role', 'alert');
   const los = el('button', { type: 'button', className: 'los', textContent: 'Download' }), ab = el('button', { type: 'button', textContent: 'Cancel', onclick: () => laeuft ? laeuft.ab = true : dlg.close() });
   const felder = el('div', { className: 'felder' }, format.l, modus.l, tempo.l, groesse.l, gross.l, grund.l, farbe.l, linien.l);
-  const dlg = el('dialog', { id: 'exp' }, el('h2', { textContent: 'Download' }), el('div', { className: 'art' }, ...art), vor, felder, auswahl, el('label', { className: 'haken' }, haken, 'Title and legend'), zeileA, text, balken, fehler, el('div', { className: 'fuss' }, ab, los));
+  const dlg = el('dialog', { id: 'exp' }, el('h2', { textContent: 'Download' }), el('div', { className: 'art' }, ...art), vor, felder, auswahl, el('label', { className: 'haken' }, haken, 'Title and legend'), zeileT, zeileA, text, balken, fehler, el('div', { className: 'fuss' }, ab, los));
   dlg.setAttribute('aria-label', 'Download');
 
   const spanne = () => K.von === K.bis ? [K.Y0, K.Y1] : [K.von, K.bis];          // ein einzelnes Jahr lässt sich nicht abspielen
   const schritte = () => { const [a, c] = spanne(); return Array.from({ length: c - a + 1 }, (_, i) => [modus.s.value === 'kum' ? a : a + i, a + i]); };
-  const ms = () => 1500 / +tempo.s.value, optionen = lang => ({ lang, schema: grund.s.value, rahmen: haken.checked, achse: animation && hakenA.checked, blass: !animation, einzeln: linien.s.value === 'einzeln', bunt: farbe.s.value === 'bunt', kat });
+  const ms = () => 1500 / +tempo.s.value, optionen = lang => ({ lang, schema: grund.s.value, rahmen: haken.checked, achse: animation && hakenA.checked, blass: !animation, einzeln: linien.s.value === 'einzeln', bunt: farbe.s.value === 'bunt', kat, titel: titel.value.trim() || vorschlag() });
   function zeige() {
     art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = auswahl.hidden = was !== 2; farbe.l.hidden = was === 2; dlg.classList.toggle('linie', was === 2); wahlK.forEach((b, i) => b.setAttribute('aria-pressed', kat.has(alleK[i]))); fehler.textContent = '';
+    titel.placeholder = vorschlag(); if (titel.value !== (eigeneTitel[artT()] || '')) titel.value = eigeneTitel[artT()] || ''; zeileT.hidden = !haken.checked;
     const klein = Math.min(1400, 520 * (devicePixelRatio || 1));
     if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years you have chosen on the page.'; return; }
     const S = schritte(), F = flaeche(K, optionen(klein), vor); F.bild(...(animation ? S.at(-1) : [K.von, K.bis]));
@@ -156,7 +169,7 @@ export function oeffne(K) {
   }
   dlg.onchange = zeige;
   los.onclick = async () => {
-    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, hakenA, ...wahlK, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
+    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, titel, hakenA, ...wahlK, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
     const weiter = i => { if (lauf.ab) throw lauf; balken.max = S.length; balken.value = i; };
     sperre(true); balken.removeAttribute('value'); fehler.textContent = '';
     try {

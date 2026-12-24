@@ -12,6 +12,7 @@ const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
 try { const l = await Promise.all((eigen ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
+const { stil, verbinde, kueste } = await import('./stil.js');
 const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.leiste(eigen);
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
@@ -36,7 +37,8 @@ P.forEach(p => p.inst.forEach(i => gesamt[i]++));
 const proj = d3.geoMercator().scale(1000 / (2 * Math.PI)).translate([500, 400]).rotate([-11, 0]);
 const pfad = d3.geoPath(proj), laender = topojson.feature(W, W.objects.countries);
 laender.features = laender.features.filter(f => f.properties.name !== 'Antarctica');
-const landPfad = new Path2D(pfad(laender)), grenzPfad = new Path2D(pfad(topojson.mesh(W, W.objects.countries, (a, b) => a !== b)));
+const landPfad = new Path2D(pfad(laender)), grenzPfad = new Path2D(pfad(topojson.mesh(W, W.objects.countries, (a, b) => a !== b))),
+  kuestePfad = new Path2D(pfad(topojson.mesh(W, W.objects.countries, (a, b) => a === b && a.properties.name !== 'Antarctica')));
 const XY = S.map(s => proj([s[2], s[1]])), HOCH = [proj([0, 78])[1], proj([0, -57])[1]];
 
 // ---------- Hierarchische Bündelung: jede Stufe fasst die nächstfeinere zusammen
@@ -58,15 +60,15 @@ const STUFEN = 26, ABSTAND = 24, stufen = [];
   stufen.zu = {};
   for (let L = -2; L <= STUFEN; L++) { const z = stufen.zu[L] = new Int32Array(S.length); stufen[L].forEach((c, n) => c.m.forEach(i => z[i] = n)); }
 }
-const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
+const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2))), gruppe = k => Math.max(-2, Math.min(STUFEN, stufe(k) + stil.buendel));          // gruppe: Bündelstufe mit der eingestellten Stärke
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let von = Y0, bis = Y1, minP = 1, namen = true, bunt = null, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+let von = Y0, bis = Y1, minP = 1, namen = false, bunt = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
-const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
+const radius = n => stil.punkt * (stil.gleich ? 5 : Math.min(15, 1.9 + .58 * Math.sqrt(n))), breite = n => stil.linie * Math.min(6, .5 * n ** .45);
 const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
-  farben = Object.fromEntries(['bg', 'land', 'grenze', 'ink', 'leise', 'linie', 'ein', ...KAT.map((_, k) => 'k' + k)].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
+  farben = Object.fromEntries(['bg', 'land', 'erde', 'wasser', 'grenzen', 'ink', 'leise', 'linien', 'schrift', 'ein', ...KAT.map((_, k) => 'k' + k)].map(n => { t.style.color = `var(--${n})`; return [n, getComputedStyle(t).color]; })); t.remove(); };
 
 const neu = () => { rechne(); male(); };
 function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
@@ -88,7 +90,7 @@ function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
   E = mk(K, minP); WE = mk(WK, 1);          // Auswahl zeigt immer alle ihre Linien
 }
 const sx = c => c.x * T.k + T.x, sy = c => c.y * T.k + T.y;
-function bogen(e) { const x1 = sx(e.a), y1 = sy(e.a), x2 = sx(e.b), y2 = sy(e.b), d = .13; return [x1, y1, (x1 + x2) / 2 + (y2 - y1) * d * (x1 < x2 ? 1 : -1), (y1 + y2) / 2 - Math.abs(x2 - x1) * d, x2, y2]; }
+function bogen(e) { const x1 = sx(e.a), y1 = sy(e.a), x2 = sx(e.b), y2 = sy(e.b), d = stil.bogen ? .13 : 0; return [x1, y1, (x1 + x2) / 2 + (y2 - y1) * d * (x1 < x2 ? 1 : -1), (y1 + y2) / 2 - Math.abs(x2 - x1) * d, x2, y2]; }
 const sicht = ([x1, y1, cx, cy, x2, y2]) => Math.max(x1, x2, cx) > 0 && Math.min(x1, x2, cx) < b && Math.max(y1, y2, cy) > 0 && Math.min(y1, y2, cy) < h;
 
 let warte = 0;
@@ -100,17 +102,17 @@ function strich(l, farbe, stark) {
 }
 const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
 function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {          // blass: bei Auswahl den Rest abschwächen
-  ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.bg; ctx.fillRect(0, 0, b, h);
-  ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.land; ctx.fill(landPfad); ctx.strokeStyle = farben.grenze; ctx.lineWidth = 1 / T.k; ctx.stroke(grenzPfad); ctx.restore();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.wasser; ctx.fillRect(0, 0, b, h);
+  ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.erde; ctx.fill(landPfad); ctx.strokeStyle = farben.grenzen; ctx.lineWidth = 1 / T.k; if (stil.grenzen) ctx.stroke(grenzPfad); if (kueste()) ctx.stroke(kuestePfad); ctx.restore();
   const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
-  if (!wahl) strich(E, farben.linie, 1); if (w) strich(WE, farben.linie, 1.7);
+  if (!wahl) strich(E, farben.linien, stil.linieA); if (w) strich(WE, farben.linien, 1.7 * stil.linieA);
   if (pr) { const z = stufen.zu[L], x = z[wahl.a[0]], y = z[wahl.b[0]]; if (x !== y) strich([{ a: stufen[L][x], b: stufen[L][y], n: wahl.n }], farben.ink, 2); }
   if (hover && hover.a) strich([hover], farben.ink, 2);
   const nb = new Set(); if (w) WE.forEach(e => { nb.add(e.a); nb.add(e.b); });
   ctx.textBaseline = 'middle';
   for (const o of N) {
     const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
-    ctx.globalAlpha = blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1;
+    ctx.globalAlpha = stil.punktA * (blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1);
     const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
     if (!bunt) { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = farben.ein; ctx.fill(); }
     else for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
@@ -124,21 +126,21 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([0, 0, 62, 268, null], [0, 0, $('kopf').offsetLeft + $('kopf').offsetWidth + 6, 62, null], [b - 62, 0, b, 62, null]);          // Platz der Kartenknöpfe und der Suche
+  if (ctx.canvas === cv) kisten.push([0, 0, 62, 318, null], [0, 0, $('kopf').offsetLeft + $('kopf').offsetWidth + 6, 62, null], [b - 62, 0, b, 62, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
-  const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
+  const max = stil.menge * (b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2), hh = stil.schrift * 8 / 13, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
-  const font = f => ctx.font = `${f ? 700 : 500} 13px "Instrument Sans",sans-serif`;
-  const ort = (o, br, s) => { const x = sx(o.c), y = sy(o.c), ab = o.r + 4; return [[x + ab, y], [x - ab - br, y], [x - br / 2, y + ab + 8], [x - br / 2, y - ab - 8]][s]; };
+  const font = f => ctx.font = `${f ? 700 : 500} ${stil.schrift}px "Instrument Sans",sans-serif`;
+  const ort = (o, br, s) => { const x = sx(o.c), y = sy(o.c), ab = o.r + 4; return [[x + ab, y], [x - ab - br, y], [x - br / 2, y + ab + hh], [x - br / 2, y - ab - hh]][s]; };
   for (const [o] of voll.map(o => [o, wert(o)]).sort((x, y) => y[1] - x[1])) {
     if (z >= max) break; if (wahl && !gewaehlt(o) && !nb.has(o.c)) continue;
-    let t = S[haupt(o)][0]; if (t.length > 34) t = t.slice(0, 32).trimEnd() + '…'; if (o.g) t += ' +' + (o.inst.size - 1);
+    let t = S[haupt(o)][0]; if (t.length > 34) t = t.slice(0, 32).trimEnd() + '…'; if (o.g && stil.zahl) t += ' +' + (o.inst.size - 1);
     const f = wahl && gewaehlt(o); font(f); const br = ctx.measureText(t).width, vor = schilder.get(o.c), folge = [0, 1, 2, 3]; if (vor !== undefined) folge.sort((x, y) => (y === vor) - (x === vor));
     for (const s of folge) {
-      const [x, y] = ort(o, br, s), k = [x - 2, y - 8, x + br + 2, y + 8]; if (k[0] < 0 || k[2] > b || k[1] < 0 || k[3] > h) continue;
+      const [x, y] = ort(o, br, s), k = [x - 2, y - hh, x + br + 2, y + hh]; if (k[0] < 0 || k[2] > b || k[1] < 0 || k[3] > h) continue;
       if (kisten.some(q => q[4] !== o && q[0] < k[2] && q[2] > k[0] && q[1] < k[3] && q[3] > k[1])) continue;
       kisten.push([...k, null]); neue.set(o.c, s); z++;
-      ctx.lineWidth = 3.5; ctx.strokeStyle = farben.bg; ctx.strokeText(t, x, y); ctx.fillStyle = farben.ink; ctx.fillText(t, x, y); break;
+      ctx.lineWidth = 3.5; ctx.strokeStyle = farben.bg; ctx.strokeText(t, x, y); ctx.fillStyle = farben.schrift; ctx.fillText(t, x, y); break;
     }
   }
   schilder = neue;
@@ -146,7 +148,7 @@ function beschrifte(nb) {
 
 // ---------- Zoom
 const zoom = d3.zoom().clickDistance(6).on(          // bis 6 px Wackeln bleibt ein Klick ein Klick
-  'zoom', e => { T = e.transform; const l = stufe(T.k); if (l !== L) { L = l; rechne(); } male(); });
+  'zoom', e => { T = e.transform; const l = gruppe(T.k); if (l !== L) { L = l; rechne(); } male(); });
 const sel = d3.select(cv).call(zoom).on('dblclick.zoom', null);
 const welt = () => { const k = Math.min(b / 1000, h / (HOCH[1] - HOCH[0])) * (b < 600 ? 1.5 : 1); return d3.zoomIdentity.translate(b / 2 - (b < 600 ? 480 : 500) * k, h / 2 - (HOCH[0] + HOCH[1]) / 2 * k).scale(k); };
 const flieg = (t, ms = 700) => (reduz || document.hidden ? sel : sel.transition().duration(ms)).call(zoom.transform, t);
@@ -260,9 +262,7 @@ KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('
     if (!AN_K.size || KAT.every((t, i) => !t || AN_K.has(i))) KAT.forEach((_, i) => AN_K.add(i));          // die letzte abgewählt oder alle benannten an: wieder alle
     zeit(von, bis); }; });
 function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); }
-let gefiltert = null;
-function zeit(a, c) { const f = AN_K.size < KAT.length; if (f !== gefiltert) farbig(gefiltert = f);          // ohne Filter neutral, mit Filter bunt; der Knopf gilt, bis sich das ändert
-  von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
+function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
 const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let xb, balken = [], strichZ, knoepfe = [];
 function achsePos() {      // Regler und Helligkeit der Balken
@@ -291,9 +291,11 @@ ax.onpointermove = ev => { if (zieh === null) return; const y = jahrBei(ev), n =
 ax.onpointerup = ax.onpointercancel = () => zieh = null;
 $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
-$('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
+const setzeNamen = an => { namen = an; $('namen').setAttribute('aria-pressed', an); male(); };
+$('namen').onclick = () => { setzeNamen(!namen); einstellung.frisch(); };
+const einstellung = verbinde($('stil'), { KAT, ARTEN, bunt: () => bunt, namen: () => namen, setzeNamen, neu: () => { leseFarben(); L = gruppe(T.k); legende(); neu(); info(); } });
 function farbig(an) {          // Farben je Anwendung oder alles in neutraler Farbe; der Filter gilt in beiden Fällen
-  bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende();
+  bunt = an; $('app').classList.toggle('einfarbig', !an); $('bunt').setAttribute('aria-pressed', an); legende(); einstellung.zu();
 }
 $('bunt').title = `Colour by ${ART} or use a neutral colour`; $('bunt').setAttribute('aria-label', 'Colour by ' + ART); $('bunt').onclick = () => { farbig(!bunt); male(); info(); achse(); };
 const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
@@ -331,11 +333,16 @@ $('export').onclick = async () => {
 };
 
 // ---------- Legende, Methode, Start
-const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/>${bunt ? '<path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/>' : ''}</svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
+const legende = () => {
+  const r = v => Math.min(10, v * stil.punkt).toFixed(1), kr = (x, v) => `<circle cx="${x}" cy="11" r="${r(v)}" fill="var(--k0)"/>`, R = r(8);
+  $('legP').innerHTML = `<svg width="46" height="22" opacity="${stil.punktA}">${kr(8, stil.gleich ? 5 : 2.5)}${kr(31, stil.gleich ? 5 : 8)}${bunt && !stil.gleich ? `<path d="M31 11V${11 - R}a${R} ${R} 0 0 1 ${(R * .866).toFixed(2)} ${R * 1.5}z" fill="var(--k1)"/>` : ''}</svg>`;
+  $('legL').innerHTML = `<svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linien)" stroke-width="${breite(n)}"/>`).join('')}</svg>`;
+  $('legT').textContent = stil.gleich ? 'Dots = institutes' : 'Size = papers';
+};
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
 else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
-leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
+leseFarben(); legende(); $('lade').remove(); L = gruppe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themaNeu); document.fonts?.ready.then(male);

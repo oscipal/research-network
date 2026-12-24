@@ -1,6 +1,6 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, in a neutral colour, or coloured by application once you filter. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application, or in one neutral colour if you switch the colours off. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
 You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
 
@@ -65,7 +65,7 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 
 | Path | Contents |
 |---|---|
-| `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image and animation export) and `welt.json` (country outlines from Natural Earth) |
+| `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image, animation and line chart downloads), `stil.js` (settings for dots, names, lines and the base map) and `welt.json` (country outlines from Natural Earth) |
 | `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, and the grouping by colour |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
