@@ -14,7 +14,7 @@ try { const l = await Promise.all((eigen || leer ? ['welt'] : ['welt', ordner + 
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
 const { stil, verbinde, kueste, filterfarben } = await import('./stil.js'); filterfarben.zeige(eigen ? eigen.farben : filterfarben.vorschau());
-const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; Q?.leiste(eigen, leer); $('export').disabled = leer; $('leer').hidden = !leer;
+Q?.leiste(eigen, leer); $('export').disabled = leer; $('leer').hidden = !leer;
 // Wonach die Farben einteilen: Stichwort, bei eigenen Daten auch eigene Filter (topic) oder Zeitschrift
 const ART = eigen?.gruppe || 'keyword', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
 $('filter').setAttribute('aria-label', 'Filter by ' + ART);
@@ -333,7 +333,7 @@ function aufnahme() {
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, bunt, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, titel, eigen: !!eigen, ART, ARTEN, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, titel: eigen ? Q.titel(eigen) : 'SMOS research network', eigen: !!eigen, ART, ARTEN, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;

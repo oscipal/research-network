@@ -12,13 +12,15 @@ function ablage(modus, tu) {
 export const gespeichert = () => ablage('readonly', s => s.get('karte')).catch(() => null);
 const merke = { lies: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, setze: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
 
-// Eigene Filter und Farben bleiben, wenn dieselbe Datei oder Suche noch einmal geladen wird
+// Name, eigene Filter und Farben bleiben, wenn dieselbe Datei oder Suche noch einmal geladen wird
 async function behalte(d) {
-  const alt = await gespeichert(); if (alt?.quelle !== d.quelle || alt.name !== d.name) return d;
+  const alt = await gespeichert(); if (alt?.quelle !== d.quelle || (alt.herkunft ?? alt.name) !== d.name) return d;
+  if (alt.herkunft) d = { ...d, name: alt.name, herkunft: alt.herkunft };
   if (alt.eigen) d = (await import('./netz.js')).filtere(d, alt.eigen); return alt.farben && alt.KAT.slice(0, 9).every((t, k) => t === d.KAT[k]) ? { ...d, farben: alt.farben } : d;
 }
+const speichere = d => ablage('readwrite', s => s.put(d, 'karte'));
 async function zeige(d) {
-  try { await ablage('readwrite', s => s.put(d, 'karte')); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
+  try { await speichere(d); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
   location.href === adresse('own') ? location.reload() : location.assign(adresse('own'));
 }
 
@@ -78,19 +80,38 @@ function openalex() {
   });
 }
 
-export const titel = d => 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);          // Vorschlag beim Herunterladen
+// herkunft: Datei oder Suche, wenn der Name geändert wurde
+export const titel = d => d.herkunft ? d.name : 'Research network: ' + (d.name.length > 48 ? d.name.slice(0, 46).trimEnd() + '…' : d.name);          // Vorschlag beim Herunterladen
 export function methode(d) {
   const genau = d.S.filter(s => s[3]).length, n = d.P.length, fehlt = (d.geladen ?? d.gesamt) - n, von = d.quelle === 'Scopus' ? `Based on your Scopus export “${d.name}” with ${zahl(d.gesamt)} papers, read in your browser.` : `Based on an OpenAlex search (${d.filter}) that found ${zahl(d.gesamt)} papers.${d.geladen < d.gesamt ? ` It loaded ${zahl(d.geladen)} of them, the most cited first${d.ende ? ` (${d.ende})` : ''}.` : ''}`;
   const art = d.eigen ? 'Filters and colours are your own choice. They find papers by keywords and titles, and each paper counts for one of them.' : { application: 'Each paper has exactly one application, assigned automatically from keywords in its title.', topic: 'Colours show the most frequent primary topics in OpenAlex.', keyword: 'Filters and colours come from the most frequent keywords of these papers. Similar keywords are merged, and each paper counts for one of them.', journal: 'Colours show the most frequent journals.' }[d.gruppe];
   return `${von} ${fehlt ? `${zahl(fehlt)} papers are not on the map because no institute with a known place is given. ` : ''}${d.quelle === 'Scopus' ? 'Institutes are recognised automatically from the affiliations, so a few may be duplicated or misplaced. ' : 'Institutes come from OpenAlex. '}${zahl(genau)} of the ${zahl(d.S.length)} institutes are placed near their real site, the others only in the right city. Sites: ROR, Wikidata and © OpenStreetMap contributors (ODbL). Cities: ${d.quelle === 'Scopus' ? 'GeoNames (CC BY 4.0)' : 'OpenAlex'}. If an author has several institutes, all of them count; a link only forms between institutes of different authors. In clusters, each paper counts once. ${art} Base map: Natural Earth.`;
 }
 
-// Leiste oben: eigene Daten laden, SMOS-Karte ein- und ausschalten (aus: zuletzt geladene eigene Daten, sonst leere Karte); bei eigenen Daten steht rechts, was die Karte zeigt
+// Leiste oben: eigene Daten laden, SMOS-Karte ein- und ausschalten (aus: zuletzt geladene eigene Daten, sonst leere Karte); bei eigenen Daten steht in der Mitte ihr Name
 export function leiste(d, leer) {
   const $ = i => document.getElementById(i); $('laden').onclick = scopus; $('suchen').onclick = openalex;
   const an = !d && !leer; $('vorschau').setAttribute('aria-pressed', an); $('vorschau').title = an ? 'Hide the SMOS map' : 'Show the SMOS map';
   $('vorschau').onclick = async () => location.assign(adresse(an ? await gespeichert() ? 'own' : 'none' : ''));
   if (!d) return;
-  const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }));
-  $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
+  // Mitte: Name zum Anklicken und Ändern, darunter die Zahl der Paper, daneben Entfernen
+  const n = d.P.length, stand = $('stand'), bild = pfad => { const h = el('span'); h.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pfad}"/></svg>`; return h.firstChild; };
+  const text = el('span'), name = el('button', { className: 'name', title: 'Change the name', onclick: aendere }, text, bild('M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z'));
+  const zahlen = el('small', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }), mitte = el('div', { className: 'mitte' }, name, zahlen);
+  const beschrifte = () => { text.textContent = d.name; zahlen.title = `${d.quelle}: ${d.herkunft ?? d.name}\n${methode(d)}`; $('meth').textContent = methode(d); };
+  function aendere() {
+    const feld = el('input', { value: d.name, maxLength: 120, ariaLabel: 'Name of these papers' }); let fertig = false;
+    const ende = async nimm => {
+      if (fertig) return; fertig = true; const alt = { name: d.name, herkunft: d.herkunft }, original = d.herkunft ?? d.name, neu = feld.value.trim() || original;          // leer: wieder der ursprüngliche Name
+      feld.replaceWith(name); if (!nimm || neu === d.name) return;
+      Object.assign(d, { name: neu, herkunft: neu === original ? undefined : original }); beschrifte();
+      try { await speichere(d); } catch (e) { console.error(e); Object.assign(d, alt); beschrifte(); zahlen.textContent = 'The new name could not be saved.'; }
+    };
+    feld.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); ende(e.key === 'Enter'); name.focus(); } }; feld.onblur = () => ende(true);
+    name.replaceWith(feld); feld.select(); feld.focus();
+  }
+  const weg = el('button', { className: 'weg', title: 'Remove these papers', ariaLabel: 'Remove these papers', onclick: () => dialog('Remove these papers?', [
+    el('p', { textContent: `“${d.name}” and its filters will be deleted from this browser.${d.quelle === 'Scopus' ? ' The CSV file on your computer stays.' : ''}` })
+  ], 'Remove', async () => { await ablage('readwrite', s => s.delete('karte')); location.assign(adresse('')); }) }, bild('M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5'));
+  stand.append(mitte, weg); beschrifte(); stand.hidden = false;
 }
