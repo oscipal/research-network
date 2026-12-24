@@ -1,8 +1,8 @@
 """Erzeugt aus ../site/*.json eine reduzierte Fassung in ../site/public.
 
-Übrig bleiben je Paper: Jahr, Anwendung und die Institute je Autor, ohne Reihenfolge.
+Übrig bleiben je Paper: Jahr, Filter und die Institute je Autor, ohne Reihenfolge.
 Titel, Autorennamen, Zeitschrift, DOI und Zitate fallen weg.
-paper.json: [Jahr, Anwendung 0-9, [[Institute eines Autors], ...]]
+paper.json: [Jahr, Filter 0-9 (Namen in filter.json), [[Institute eines Autors], ...]]
 """
 import collections, json
 from pathlib import Path

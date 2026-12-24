@@ -95,6 +95,5 @@ for p in P:
     for a in p['a']:
         if a[2] not in aid: aid[a[2]]=len(AU);AU.append(a[0])
 dump('../site/autoren.json',AU)
-from klass import kat
-dump('../site/paper.json',[[p['y'],titel(p['t']),p['j'],p['d'] or p['e'],p['c'],[[aid[a[2]],a[1]] for a in p['a']],kat(p['t'])] for p in P])
+dump('../site/paper.json',[[p['y'],titel(p['t']),p['j'],p['d'] or p['e'],p['c'],[[aid[a[2]],a[1]] for a in p['a']],9] for p in P])   # Filter setzt filter.mjs
 print(len(AU),'autoren');json.dump({'N':{S[i]['n']:k for i,k in N.items()},'E':len(E)},open('check.json','w'))

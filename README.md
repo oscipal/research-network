@@ -1,8 +1,8 @@
 # SMOS research network
 
-An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by application, or in one neutral colour if you switch the colours off. Each line joins two institutes with papers in common, and gets thicker with more papers.
+An interactive world map of the institutes behind research papers on SMOS, ESA's Soil Moisture and Ocean Salinity satellite. Each dot is an institute, coloured by keyword, or in one neutral colour if you switch the colours off. Each line joins two institutes with papers in common, and gets thicker with more papers.
 
-You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by application, and search for an institute.
+You can zoom in to split clusters of nearby institutes, choose or play a range of years, filter by keyword, and search for an institute.
 
 The map is published at <https://oscipal.github.io/research-network/>.
 
@@ -10,7 +10,7 @@ The map is published at <https://oscipal.github.io/research-network/>.
 
 The network comes from a Scopus export made on 24 December 2026 and shows 1,409 papers and 974 institutes. The map can load it in two forms:
 
-- **Public data (default).** The files in `site/public/` hold only the year, application and institutes of each paper. Paper titles, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
+- **Public data (default).** The files in `site/public/` hold only the year, filter and institutes of each paper. Paper titles, keywords, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
 - **Full data.** With your own export, you can build the full files as described below and add `?data=local` to the address of your local copy. The side panel then also lists papers and authors, and you can search for authors. Git ignores these files.
 
 ## Showing your own papers
@@ -59,9 +59,9 @@ Institutes in your own papers are looked up in a worldwide list, by name for Sco
 
 The loaded data stays in your browser and is shown at `?data=own`. **Show preview** returns to the SMOS map, and the plain address always opens it. Clicking **Show preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
 
-The filters and colours come from the loaded papers: the nine most useful keywords, and Other for the rest. Scopus exports use the author keywords, OpenAlex searches the keywords OpenAlex assigns. Similar keywords are merged, such as singular and plural or an abbreviation and its long form, and keywords that most of the papers share, such as the search topic, or that say little about the content, such as "remote sensing", are left out. Each paper counts for one keyword; if several fit, the more specific one, which fewer papers have, gets it. The ten applications are only used for the SMOS preview.
+The filters and colours come from the loaded papers: the nine most useful keywords, and Other for the rest. Scopus exports use the author keywords, OpenAlex searches the keywords OpenAlex assigns. Similar keywords are merged, such as singular and plural or an abbreviation and its long form, and keywords that most of the papers share, such as the search topic, or that say little about the content, such as "remote sensing" and names of instruments and satellites, are left out. Each paper counts for one keyword; if several fit, the more specific one, which fewer papers have, gets it. The SMOS preview uses the same rules.
 
-**Edit filters**, next to the filters, changes them for the loaded papers. You can remove, rename and reorder filters, tick one or more keywords for each filter in a list with their number of papers, and add your own words, which are looked for in keywords and titles. A paper goes to the filter whose keyword it has, otherwise to the one with the longest match, and the lower filter wins a tie, so broad filters belong at the top and specific ones below. There can be nine filters plus Other, because more colours are hard to tell apart; the window shows how many are in use. They are stored in your browser with the papers, and are kept when you load the same file or search again. **Use automatic filters** brings the original ones back. Click a colour to change it. In the SMOS preview, the ten applications are fixed and only their colours can be changed.
+**Edit filters**, next to the filters, changes them for the loaded papers. You can remove, rename and reorder filters, tick one or more keywords for each filter in a list with their number of papers, and add your own words, which are looked for in keywords and titles. A paper goes to the filter whose keyword it has, otherwise to the one with the longest match, and the lower filter wins a tie, so broad filters belong at the top and specific ones below. There can be nine filters plus Other, because more colours are hard to tell apart; the window shows how many are in use. They are stored in your browser with the papers, and are kept when you load the same file or search again. **Use automatic filters** brings the original ones back. Click a colour to change it. In the SMOS preview, the filters are fixed and only their colours can be changed.
 
 ## Repository layout
 
@@ -110,18 +110,19 @@ This writes three files to `site/`. Git ignores them, along with all CSV files:
 |---|---|---|
 | `institute.json` | institute | name, latitude, longitude, `1` if placed near its real site or `0` if only in the right city, country code |
 | `autoren.json` | author | name (the position in the list is the author ID) |
-| `paper.json` | paper | year, title, journal, DOI or link, citations, authors with their institutes, application (0 to 9) |
+| `paper.json` | paper | year, title, journal, DOI or link, citations, authors with their institutes, filter (0 to 9, names in `public/filter.json`) |
 
 To update the public files from them, run:
 
 ```bash
 node genau.mjs
+node filter.mjs
 python3 reduziert.py
 ```
 
-`genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL).
+`genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL). `filter.mjs` works out the filters from the author keywords in `s.csv`, by the same rules as for an uploaded export, and writes their names to `site/public/filter.json`.
 
-This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, application (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
+This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, filter (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
 
 The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables.
 
@@ -172,10 +173,10 @@ python3 test_page.py
 
 - If an author has several institutes, all of them count. A link only forms between institutes of different authors.
 - Each paper counts once within a cluster.
-- Each paper has exactly one application, assigned from keywords in its title.
+- Each paper counts for one filter, chosen from its author keywords and its title.
 - Departments of one university and spelling variants of a name are merged. Society affiliations such as IEEE, and affiliations without a recognisable place, are left out.
 
 ## Known limitations
 
-- Applications are based on titles alone, so some papers may be in the wrong group.
+- Filters are worked out automatically, so some papers may be in the wrong one.
 - The coordinates in `pipeline/rules.txt` are approximate. They were not taken from a reference source, only checked against the city in each affiliation. Small institutes may be duplicated or assigned wrongly, and some English institute names are our own translations.

@@ -1,27 +1,27 @@
 // SMOS-Kollaborationskarte. Daten: institute.json [Name,Breite,Länge,genau?,Land], autoren.json [Name],
-// paper.json [Jahr,Titel,Journal,DOI,Zitate,[[Autor,[Institute]]],Anwendung 0-9], welt.json (Natural Earth, TopoJSON)
+// paper.json [Jahr,Titel,Journal,DOI,Zitate,[[Autor,[Institute]]],Filter 0-9], public/filter.json [Name je Filter], welt.json (Natural Earth, TopoJSON)
 (async () => {
 const $ = i => document.getElementById(i), reduz = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const nf = n => n.toLocaleString('en-GB'), pl = n => n === 1 ? '1 paper' : nf(n) + ' papers';
-let S, A, P, W;
+let S, A, P, W, F;
 // ?data=local: vollständige Dateien aus dem eigenen Export neben index.html; sonst die reduzierten aus public/ (ohne Titel und Autoren)
 // ?data=none: leere Karte, wenn die Vorschau ausgeschaltet ist
 // ?data=own: Scopus-CSV oder OpenAlex-Suche des Besuchers, von quelle.js im Browser abgelegt
 const daten = new URLSearchParams(location.search).get('data'), Q = await import('./quelle.js').catch(e => console.error(e)), eigen = daten === 'own' && await Q?.gespeichert() || null, leer = daten === 'none';
 const voll = daten === 'local' || !!eigen, ordner = voll ? '' : 'public/';
-try { const l = await Promise.all((eigen || leer ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.A] : leer ? [l[0], [], [], []] : l; }
+try { const l = await Promise.all((eigen || leer ? ['welt'] : ['welt', ordner + 'institute', ordner + 'paper', 'public/filter', ...(voll ? ['autoren'] : [])]).map(f => fetch(f + '.json').then(r => { if (!r.ok) throw r.status; return r.json(); }))); [W, S, P, F, A] = eigen ? [l[0], eigen.S, eigen.P, eigen.KAT, eigen.A] : leer ? [l[0], [], [], [], []] : l; }
 catch (e) { $('lade').textContent = 'The data could not be loaded. Please reload the page.'; return; }
 if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n) => [n, st]), kat]); $('suche').placeholder = 'Search institute'; $('suche').setAttribute('aria-label', 'Search institute'); }
 const { stil, verbinde, kueste, filterfarben } = await import('./stil.js'); filterfarben.zeige(eigen ? eigen.farben : filterfarben.vorschau());
 const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; Q?.leiste(eigen, leer); $('export').disabled = leer; $('leer').hidden = !leer;
-// Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
-const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
+// Wonach die Farben einteilen: Stichwort, bei eigenen Daten auch eigene Filter (topic) oder Zeitschrift
+const ART = eigen?.gruppe || 'keyword', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
 $('filter').setAttribute('aria-label', 'Filter by ' + ART);
 const land = new Intl.DisplayNames(['en'], { type: 'region' });
 
 // ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
-const KAT = eigen?.KAT || ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
+const KAT = F;
 P = P.map(([y, t, j, d, c, a, kat]) => {
   const wer = new Map();
   a.forEach(([, st], n) => st.forEach(s => { if (!wer.has(s)) wer.set(s, new Set()); wer.get(s).add(n); }));
@@ -114,7 +114,7 @@ function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {         
   for (const o of N) {
     const x = sx(o.c), y = sy(o.c); if (x < -40 || y < -40 || x > b + 40 || y > h + 40) continue;
     ctx.globalAlpha = stil.punktA * (blass && wahl && !gewaehlt(o) && !nb.has(o.c) ? .25 : 1);
-    const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Anwendungen
+    const R = o.r + (o === hover ? 2.5 : 0); let w0 = -Math.PI / 2;          // Tortenstücke = Anteile der Filter
     if (!bunt) { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = farben.ein; ctx.fill(); }
     else for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
       const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
@@ -315,11 +315,11 @@ try { const t = localStorage.getItem('smos-tempo'); if (t && [...$('tempo').opti
 $('modus').onchange = () => { stopp(); if ($('modus').value === 'jahr') zeit(bis, bis); else zeit(Y0, bis); };
 const roA = new ResizeObserver(achse);
 
-// Filter bearbeiten: bei eigenen Daten ganz, sonst nur die Farben der festen Anwendungen
+// Filter bearbeiten: bei eigenen Daten ganz, sonst nur die Farben
 $('filter-knopf').hidden = leer;
 $('filter-knopf').onclick = async () => {
   const k = $('filter-knopf'); k.disabled = true;
-  try { const F = await import('./filter.js'); if (eigen) F.bearbeite(eigen); else F.faerbe(KAT, KAT.map((_, i) => d3.sum(P, p => p.kat === i)), frisch); } catch (e) { console.error(e); } k.disabled = false;
+  try { const D = await import('./filter.js'); if (eigen) D.bearbeite(eigen); else D.faerbe(KAT, KAT.map((_, i) => d3.sum(P, p => p.kat === i)), frisch); } catch (e) { console.error(e); } k.disabled = false;
 };
 
 // ---------- Export: friert den Stand der Karte ein; export.js wird erst beim Öffnen geladen
@@ -350,7 +350,7 @@ const legende = () => {
 };
 const genau = d3.sum(S, s => s[3]);
 if (!voll) $('methode').remove();          // die Vorschau zeigt keine Angaben zu Daten und Methode
-else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. Sites were set by hand or come from ROR, Wikidata and © OpenStreetMap contributors (ODbL). If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; papers on VTEC, the ionosphere and Faraday rotation, and papers on solar flux and the effects of the Sun, have their own topics; Instrument covers calibration, interference and measurement technique. Base map: Natural Earth.`;
+else $('meth').textContent = eigen ? Q.methode(eigen) : `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. Sites were set by hand or come from ROR, Wikidata and © OpenStreetMap contributors (ODbL). If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. The filters come from the author keywords, by the same rules as for an uploaded export, and each paper counts for one of them. Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = gruppe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
