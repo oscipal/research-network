@@ -55,7 +55,7 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2)));
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let von = Y0, bis = Y1, minP = 3, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
+let von = Y0, bis = Y1, minP = 1, namen = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => Math.min(15, 1.9 + .58 * Math.sqrt(n)), breite = n => Math.min(6, .5 * n ** .45);
 const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorScheme = schema; document.body.append(t);
@@ -116,7 +116,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 270, null]);          // Platz der Kartenknöpfe
+  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 320, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -149,12 +149,13 @@ $('plus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zo
 $('minus').onclick = () => (reduz ? sel : sel.transition().duration(250)).call(zoom.scaleBy, .5);
 $('ganz').onclick = () => flieg(welt());
 let erst = true;
-const roK = new ResizeObserver(() => {
+function passt() {          // Fläche an die Größe der Karte anpassen; die ganze Welt bleibt ganz, sonst bleibt die Mitte stehen
   const bb = $('karte').clientWidth, hh = $('karte').clientHeight; if (!bb || !hh || (bb === b && hh === h)) return;
-  const mitte = erst ? null : T.invert([b / 2, h / 2]); b = bb; h = hh; const d = devicePixelRatio || 1; cv.width = b * d; cv.height = h * d;
+  const mitte = erst ? null : T.invert([b / 2, h / 2]), ganz = !erst && String(T) === String(welt()); b = bb; h = hh; const d = devicePixelRatio || 1; cv.width = b * d; cv.height = h * d;
   const w = welt(); zoom.extent([[0, 0], [b, h]]).scaleExtent([w.k * .8, 9000]).translateExtent([[-150, HOCH[0] - 200], [1150, HOCH[1] + 200]]);
-  if (erst) { erst = false; sel.call(zoom.transform, w); } else sel.call(zoom.transform, d3.zoomIdentity.translate(b / 2, h / 2).scale(T.k).translate(-mitte[0], -mitte[1]));
-});
+  if (erst || ganz) { erst = false; sel.call(zoom.transform, w); } else sel.call(zoom.transform, d3.zoomIdentity.translate(b / 2, h / 2).scale(T.k).translate(-mitte[0], -mitte[1]));
+}
+const roK = new ResizeObserver(passt);
 
 // ---------- Zeiger
 function treffer(x, y) {
@@ -180,11 +181,15 @@ cv.addEventListener('pointermove', ev => {
   t.style.display = 'block'; t.style.left = Math.max(4, Math.min(b - t.offsetWidth - 4, ev.offsetX + 14)) + 'px'; t.style.top = (ev.offsetY + 18 + t.offsetHeight > h ? ev.offsetY - t.offsetHeight - 10 : ev.offsetY + 18) + 'px';
 });
 cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (hover) { hover = null; male(); } });
-cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] }); });
+cv.addEventListener('click', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (!n) return waehle(null); const c = n.c; if (n.a) waehle({ typ: 'paar', a: [...n.a.o.inst], b: [...n.b.o.inst], n: n.n }); else waehle({ typ: 'inst', ids: [...n.inst] });
+  if (c && (sx(c) < 30 || sx(c) > b - 30)) sel.call(zoom.translateBy, ((sx(c) < 30 ? 60 : b - 60) - sx(c)) / T.k, 0); });          // die Leiste nimmt Platz weg: Punkt in Sicht halten
 cv.addEventListener('dblclick', ev => { const n = treffer(ev.offsetX, ev.offsetY); if (n && n.g) rahmen([...n.inst]); else sel.transition().duration(300).call(zoom.scaleBy, 2, [ev.offsetX, ev.offsetY]); });
 
 // ---------- Seitenleiste
-function waehle(w) { wahl = w; neu(); info(); }
+let offen = false;          // Leiste von Hand geöffnet; sonst erscheint sie nur mit einer Auswahl
+function seite(an) { $('app').classList.toggle('ohneSeite', !an); $('details').setAttribute('aria-pressed', an); passt(); }
+$('details').onclick = () => { offen = $('app').classList.contains('ohneSeite'); seite(offen); };
+function waehle(w) { wahl = w; seite(!!w || offen); neu(); info(); }
 const zeile = (t, n, f) => { const z = el('button', { className: 'zeile' }, el('span', { textContent: t }), el('b', { textContent: n })); z.onclick = f; return z; };
 function liste(titel, items, bau, start = 10) {
   const k = el('div'), m = el('button', { textContent: 'Show more' }); let z = 0; m.style.marginTop = '10px';
@@ -272,7 +277,6 @@ ax.onpointerup = ax.onpointercancel = () => zieh = null;
 $('von').onchange = $('bis').onchange = () => { stopp(); zeit(+$('von').value, +$('bis').value); };
 $('alles').onclick = () => { stopp(); zeit(Y0, Y1); };
 $('namen').onclick = () => { namen = !namen; $('namen').setAttribute('aria-pressed', namen); male(); };
-$('min').onchange = () => { minP = +$('min').value || Infinity; neu(); };
 const knopf = an => { const p = $('play'); p.classList.toggle('laeuft', an); p.title = an ? 'Pause' : 'Play'; p.setAttribute('aria-label', p.title); };
 const takt = () => 1500 / +$('tempo').value;          // Millisekunden pro Jahr
 function stopp() { clearTimeout(spiel); spiel = null; knopf(false); }
@@ -308,7 +312,7 @@ $('export').onclick = async () => {
 };
 
 // ---------- Legende, Methode, Start
-const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers, slices = applications</div><div><span style="width:46px;text-align:center">+12</span>more institutes in the cluster</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
+const legende = () => { $('leg').innerHTML = `<div><svg width="46" height="22"><circle cx="8" cy="11" r="2.5" fill="var(--k0)"/><circle cx="31" cy="11" r="8" fill="var(--k0)"/><path d="M31 11V3a8 8 0 0 1 6.9 12z" fill="var(--k1)"/></svg>Size = papers</div><div><span style="width:46px;text-align:center">+12</span>more institutes</div><div><svg width="46" height="16">${[1, 10, 40].map((n, i) => `<line x1="${i * 16 + 2}" x2="${i * 16 + 12}" y1="8" y2="8" stroke="var(--linie)" stroke-width="${breite(n)}"/>`).join('')}</svg>1, 10, 40 joint papers</div>`; };
 const genau = d3.sum(S, s => s[3]);
 $('meth').textContent = `Based on a Scopus export from 24 December 2026 with 1,410 articles. One article from 1978 without any affiliation is not on the map. Spelling variants of an institute are merged, as are departments of the same university. Institute names are shown in English where a translation was sensible. ${genau} of the ${S.length} institutes are placed near their real site, ${S.length - genau} only in the right city, slightly spread out so they do not cover each other. If an author has several institutes, all of them count; a link only forms between institutes of different authors. Pure society affiliations such as IEEE and entries without a recognisable place are left out. In clusters, each paper counts once. Each paper has exactly one application, assigned automatically from keywords in its title because the export has no abstracts. Soil moisture papers with drought, runoff, rainfall or crop yield in the title are listed under Hydrology and crops; Instrument covers calibration, interference and measurement technique. ${voll ? '' : 'This public version leaves out paper titles, authors, journals, DOIs and citation counts. '}Base map: Natural Earth.`;
 leseFarben(); legende(); $('lade').remove(); L = stufe(1); rechne();
