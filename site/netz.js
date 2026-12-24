@@ -7,15 +7,16 @@ const OZEAN = /salin|\bsss\b|ocean|\bsea\b|sea surface|seawater|marine|plume|\bw
 const WASSER = /drought|flood|runoff|streamflow|discharge|\brain|precipitation|irrigat|crop|yield|agricult|evapotransp|evaporation|hydrolog|water (balance|storage|cycle|resource|budget)|groundwater|landslide|locust|\bfire|wildfire|basin|watershed|catchment|root.?zone|heat ?wave|dust|weather|forecast|land surface model|\bnwp\b|wetland|inundation|food|pest/;
 const PFLANZEN = /vegetation|\bvod\b|optical depth|biomass|forest|canopy|canopies|\blai\b|leaf|phenolog|carbon|tree|grass(land)?s?\b|litter|photosynth|gross primary|plant|ndvi|savanna|woody|shrub/;
 const GERAET = /calibrat|interferomet|\brfi\b|radio.?frequency interference|interference|antenna|aperture|image reconstruction|reconstruction|\bmiras\b|receiver|instrument|sun\b|solar|galactic|galaxy|faraday|ionospher|polarimet|correlat(or|ion)|radiometer|visibilit|mission|synthesis|payload|array|bias mitigation|noise|super-?resolution|spatial resolution|stability|validation of brightness|brightness temperature|l1c|angular|demonstrat|satellite|imaging|gnss|reflectom|radiometry|electron content/;
-export const ANWENDUNGEN = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'Other'];
+export const ANWENDUNGEN = ['Soil moisture', 'Salinity and ocean', 'Sea ice', 'Snow, frost, land ice', 'Vegetation', 'Hydrology and crops', 'Instrument', 'VTEC, ionosphere', 'Solar flux, Sun effects', 'Other'];
 export function anwendung(titel) {
   let t = titel.normalize('NFKD').toLowerCase().replace(/[‐–‑]/g, '-');
   t = t.replace(/soil moisture (and|&) ocean salinity|soil moisture ocean salinity|ocean salinity and soil moisture/g, 'smos').replace(/soil moisture active[ /,-]*(and )?passive/g, 'smap').replace(/nonfrozen|non-frozen/g, '');
   const h = r => r.test(t);
-  if (h(/electroacoustic|light-emitting|ontology-based/)) return 7;
+  if (h(/\bvtec\b|\btec\b|electron content|ionospher|plasmaspher|faraday rotation/) && !h(/ice.?sheet/)) return 7;
+  if (h(/solar.{0,12}(flux|radio|burst|flare|activity|observation|radiation.{0,12}seen)|space weather|\bsun\b(?!-induced)|sun-?glint|f10\.7/)) return 8;
+  if (h(/electroacoustic|light-emitting|ontology-based/)) return 9;
   if (h(/soil salin|salini[sz]ation|saline soil/) && !h(/sea surface/)) return 0;
   if (h(/vegetation/) && h(/aquarius/)) return 4;
-  if (h(/electron content|\bvtec\b|total electron/)) return 6;
   if (h(/salin(?!e (lake|soil))|\bsss\b/) && !h(/soil salin|salinization/)) return h(/sea ice/) && !h(/sea surface salin/) ? 2 : 1;
   if (h(MEEREIS)) return 2;
   if (h(SCHNEE)) return 3;
@@ -32,7 +33,7 @@ export function anwendung(titel) {
   if (h(PFLANZEN)) return 4;
   if (h(GERAET) || h(/apodi[sz]ation|\brfis?\b|\bl1a\b|level 1c|fibre-optic|flat target|quantum|resolution|15-km|trihex|operations|errors? at/)) return 6;
   if (h(/aquifer|river/)) return 5;
-  return h(/downscal|assimilat|heterogeneity|land parameter|elbara|topograph|passes over|geos-5|cosmos/) ? 0 : 7;
+  return h(/downscal|assimilat|heterogeneity|land parameter|elbara|topograph|passes over|geos-5|cosmos/) ? 0 : 9;
 }
 
 const FACH = /\bsmos\b|\bsmap\b|soil.{0,3}moisture|salinity|sea[- ]?ice|brightness temperature|radiomet|\bl-band\b/i;

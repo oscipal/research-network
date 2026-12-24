@@ -1,5 +1,5 @@
 import json,re,collections,unicodedata
-KAT=['Bodenfeuchte','Salzgehalt und Ozean','Meereis','Schnee, Frost und Landeis','Vegetation','Dürre, Hydrologie und Landwirtschaft','Instrument und Messtechnik','Sonstiges']
+KAT=['Bodenfeuchte','Salzgehalt und Ozean','Meereis','Schnee, Frost und Landeis','Vegetation','Dürre, Hydrologie und Landwirtschaft','Instrument und Messtechnik','VTEC und Ionosphäre','Solarer Fluss und Sonneneffekte','Sonstiges']
 def n(s): return unicodedata.normalize('NFKD',s).lower().replace('‐','-').replace('–','-').replace('‑','-')
 # Reihenfolge = Vorrang; gewertet wird nur der Titel (der Export enthält keine Abstracts)
 RG=[(2,r'sea[- ]?ice|ice thickness|thin ice|arctic ice|ice concentration|ice (edge|cover|extent|drift|age|volume|draft)|polynya|lead fraction|ice-ocean|icepack|pack ice|\bmarginal ice|pan-arctic ice|ice development|level ice|fast ice|cryosat|ice-covered (sea|ocean)|sit\b|iceberg|\bseasonal ice|first-year ice'),
@@ -12,10 +12,11 @@ RG=[(2,r'sea[- ]?ice|ice thickness|thin ice|arctic ice|ice concentration|ice (ed
 def kat(t):
     t=n(t)
     t=re.sub(r"soil moisture (and|&) ocean salinity|soil moisture ocean salinity|ocean salinity and soil moisture",'smos',t);t=re.sub(r'soil moisture active[ /,-]*(and )?passive','smap',t);t=t.replace('nonfrozen','').replace('non-frozen','')
-    if re.search(r'electroacoustic|light-emitting|ontology-based',t):return 7
+    if re.search(r'\bvtec\b|\btec\b|electron content|ionospher|plasmaspher|faraday rotation',t) and not re.search(r'ice.?sheet',t):return 7
+    if re.search(r'solar.{0,12}(flux|radio|burst|flare|activity|observation|radiation.{0,12}seen)|space weather|\bsun\b(?!-induced)|sun-?glint|f10\.7',t):return 8
+    if re.search(r'electroacoustic|light-emitting|ontology-based',t):return 9
     if re.search(r'soil salin|salini[sz]ation|saline soil',t) and not re.search(r'sea surface',t):return 0
     if re.search(r'vegetation',t) and re.search('aquarius',t):return 4
-    if re.search(r'electron content|\bvtec\b|total electron',t):return 6
     boden=re.search(r'soil.{0,3}moisture|soil water|soil wetness|moisture|\bssm\b|soils?\b|smap(?!.*salin)|roughness|dielectric|emissivity|emission|\blmeb\b|l-meb|land surface',t)
     if re.search(r'salin(?!e (lake|soil))|\bsss\b',t) and not re.search(r'soil salin|salinization',t): 
         return 2 if re.search(r'sea ice',t) and not re.search('sea surface salin',t) else 1
@@ -38,13 +39,13 @@ def kat(t):
     if re.search(r'apodi[sz]ation|\brfis?\b|\bl1a\b|level 1c|fibre-optic|flat target|quantum|resolution|15-km|trihex|operations|errors? at',t):return 6
     if re.search('aquifer|river',t):return 5
     if re.search(r'downscal|assimilat|heterogeneity|land parameter|elbara|topograph|passes over|geos-5|cosmos',t):return 0
-    return 7
+    return 9
 if __name__=='__main__':
     P=json.load(open('../site/paper.json'))
     G=collections.defaultdict(list)
     for p in P:G[kat(p[1])].append(p[1])
     print({KAT[k]:len(v) for k,v in sorted(G.items())})
     import random;random.seed(4)
-    print('\nREST');[print('-',t[:150]) for t in G[7]]
-    for k in range(7):
-        print('\n##',KAT[k]);[print('-',t[:125]) for t in random.sample(G[k],min(38 if k in(1,3,4,5,6) else 22,len(G[k])))]
+    print('\nREST');[print('-',t[:150]) for t in G[9]]
+    for k in range(9):
+        print('\n##',KAT[k]);[print('-',t[:125]) for t in random.sample(G[k],min(38 if k in(1,3,4,5,6,7,8) else 22,len(G[k])))]
