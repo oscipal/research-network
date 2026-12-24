@@ -12,16 +12,17 @@ function ablage(modus, tu) {
 export const gespeichert = () => ablage('readonly', s => s.get('karte')).catch(() => null);
 const merke = { lies: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, setze: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ohne Speicher geht es auch */ } } };
 
-// Eigene Filter bleiben, wenn dieselbe Datei oder Suche noch einmal geladen wird
+// Eigene Filter und Farben bleiben, wenn dieselbe Datei oder Suche noch einmal geladen wird
 async function behalte(d) {
-  const alt = await gespeichert(); return alt?.eigen && alt.quelle === d.quelle && alt.name === d.name ? (await import('./netz.js')).filtere(d, alt.eigen) : d;
+  const alt = await gespeichert(); if (alt?.quelle !== d.quelle || alt.name !== d.name) return d;
+  if (alt.eigen) d = (await import('./netz.js')).filtere(d, alt.eigen); return alt.farben && alt.KAT.slice(0, 9).every((t, k) => t === d.KAT[k]) ? { ...d, farben: alt.farben } : d;
 }
 async function zeige(d) {
   try { await ablage('readwrite', s => s.put(d, 'karte')); } catch (e) { console.error(e); throw { text: 'This browser could not store the data for the map. Private windows and full storage can cause this.' }; }
   location.href === adresse('own') ? location.reload() : location.assign(adresse('own'));
 }
 
-// Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz
+// Dialog mit Fortschritt: arbeite(signal, melde) liefert den Datensatz oder nichts, wenn die Karte bleibt
 export function dialog(titel, felder, knopf, arbeite) {
   let lauf = null; const text = el('p', { role: 'status' }), fehler = el('p', { className: 'fehler', role: 'alert' }), balken = el('progress', { max: 1, hidden: true });
   const halt = el('button', { type: 'button', textContent: 'Show loaded papers', hidden: true });          // große Suchen vorzeitig beenden
@@ -33,7 +34,7 @@ export function dialog(titel, felder, knopf, arbeite) {
     alle.forEach(e => e.disabled = true); fehler.textContent = ''; balken.hidden = false; balken.removeAttribute('value');
     halt.onclick = () => { genug.abort(); halt.hidden = true; };
     const melde = (t, anteil, teilweise = false) => { if (l.signal.aborted) throw l.signal.reason; text.textContent = t; if (anteil !== undefined) balken.value = anteil; if (teilweise !== !halt.hidden && !genug.signal.aborted) halt.hidden = !teilweise; };
-    try { const d = await arbeite(l.signal, melde, genug.signal); melde('Drawing the map …', 1); await zeige(d); return; }
+    try { const d = await arbeite(l.signal, melde, genug.signal); if (!d) return dlg.close(); melde('Drawing the map …', 1); await zeige(d); return; }
     catch (e) { if (!l.signal.aborted) { console.error(e); fehler.textContent = e.text || 'This did not work. Please try again.'; } l.abort(); }
     lauf = null; alle.forEach(e => e.disabled = false); balken.hidden = halt.hidden = true; text.textContent = '';
   };
@@ -90,7 +91,6 @@ export function leiste(d, leer) {
   const an = !d && !leer; $('vorschau').setAttribute('aria-pressed', an); $('vorschau').title = an ? 'Hide the SMOS map' : 'Show the SMOS map';
   $('vorschau').onclick = async () => location.assign(adresse(an ? await gespeichert() ? 'own' : 'none' : ''));
   if (!d) return;
-  $('filter-knopf').hidden = false; $('filter-knopf').onclick = async () => { $('filter-knopf').disabled = true; try { (await import('./filter.js')).bearbeite(d); } catch (e) { console.error(e); } $('filter-knopf').disabled = false; };
   const n = d.P.length; $('stand').append(el('b', { textContent: d.name }), el('span', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }));
   $('stand').title = `${d.quelle}: ${d.name}\n${methode(d)}`; $('stand').hidden = false;
 }

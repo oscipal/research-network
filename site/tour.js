@@ -11,7 +11,7 @@ const SCHRITTE = [
   ['#export', 'Download', 'Save the map as an image or animation, or the papers per year as a chart.'],
   ['#vorschau', 'Show preview', 'Show or hide the SMOS example.'],
   ['#filter', 'Filter', 'Choose one or more colours to show only those papers. The numbers are papers.'],
-  ['#filter-knopf', 'Edit filters', 'Choose your own filters for your papers, from their keywords or your own words.'],
+  ['#filter-knopf', 'Edit filters', 'Change the colours. For your own papers, you can also choose the filters, from their keywords or your own words.'],
   ['#suche', 'Find an institute', 'Type a name to find an institute on the map.'],
   ['#plus,#minus,#ganz', 'Zoom', 'Zoom in and out. The arrows show the whole world again.'],
   ['#namen,#bunt', 'Names and colours', 'Show or hide the names, and switch between one colour and a colour for each group.'],
@@ -19,7 +19,7 @@ const SCHRITTE = [
   ['#details', 'Lists', 'See the top institutes and the closest partners.'],
   ['#achse', 'Years', 'Drag across the years to choose a period.'],
   ['#play,#tempo,#modus', 'Play the years', 'Watch the map change over time. Choose the speed, and whether the years add up or show one at a time.'],
-  ['#leg-punkte,#leg-linien', 'Dots and lines', 'Click the legend to change the size, colour and style of the dots and lines.'],
+  ['#leg-punkte,#leg-linien', 'Dots and lines', 'Click the legend to change the size and style of the dots and lines.'],
   ['#tour-knopf,#info-knopf', 'Help', 'Start this walkthrough again, or read how to export from Scopus and search OpenAlex.']
 ];
 
