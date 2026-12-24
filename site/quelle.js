@@ -94,9 +94,9 @@ export function leiste(d, leer) {
   const an = !d && !leer; $('vorschau').setAttribute('aria-pressed', an); $('vorschau').title = an ? 'Hide the SMOS map' : 'Show the SMOS map';
   $('vorschau').onclick = async () => location.assign(adresse(an ? await gespeichert() ? 'own' : 'none' : ''));
   if (!d) return;
-  // Mitte: Name zum Anklicken und Ändern, darunter die Zahl der Paper, daneben Entfernen
+  // Mitte: Name, darunter die Zahl der Paper, neben „Download“ das Entfernen
   const n = d.P.length, stand = $('stand'), bild = pfad => { const h = el('span'); h.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pfad}"/></svg>`; return h.firstChild; };
-  const text = el('span'), name = el('button', { className: 'name', title: 'Change the name', onclick: aendere }, text, bild('M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z'));
+  const text = el('span'), name = el('button', { className: 'name', title: 'Change the name', onclick: aendere }, text, bild('M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14 6.5l3.5 3.5'));
   const zahlen = el('small', { textContent: n < d.gesamt ? `${zahl(n)} of ${zahl(d.gesamt)} papers${d.ende ? ', ' + d.ende : ''}` : `${zahl(n)} papers` }), mitte = el('div', { className: 'mitte' }, name, zahlen);
   const beschrifte = () => { text.textContent = d.name; zahlen.title = `${d.quelle}: ${d.herkunft ?? d.name}\n${methode(d)}`; $('meth').textContent = methode(d); };
   function aendere() {
@@ -108,10 +108,11 @@ export function leiste(d, leer) {
       try { await speichere(d); } catch (e) { console.error(e); Object.assign(d, alt); beschrifte(); zahlen.textContent = 'The new name could not be saved.'; }
     };
     feld.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); ende(e.key === 'Enter'); name.focus(); } }; feld.onblur = () => ende(true);
+    const { width, height } = name.getBoundingClientRect(); Object.assign(feld.style, { width: width + 'px', height: height + 'px' });          // das Feld ist genau so groß wie der Name
     name.replaceWith(feld); feld.select(); feld.focus();
   }
   const weg = el('button', { className: 'weg', title: 'Remove these papers', ariaLabel: 'Remove these papers', onclick: () => dialog('Remove these papers?', [
     el('p', { textContent: `“${d.name}” and its filters will be deleted from this browser.${d.quelle === 'Scopus' ? ' The CSV file on your computer stays.' : ''}` })
   ], 'Remove', async () => { await ablage('readwrite', s => s.delete('karte')); location.assign(adresse('')); }) }, bild('M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.3 10.5v5.5M13.7 10.5v5.5'));
-  stand.append(mitte, weg); beschrifte(); stand.hidden = false;
+  stand.append(mitte); $('export').after(weg); beschrifte(); stand.hidden = false;
 }
