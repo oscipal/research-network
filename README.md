@@ -66,7 +66,7 @@ If at least 40% of the titles are about SMOS topics, the papers are coloured by 
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/public/` | The reduced public dataset |
 | `pipeline/` | Python scripts that build the data files from a Scopus CSV export |
-| `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages when a push to `main` changes it |
+| `.github/workflows/pages.yml` | Publishes `site/` to GitHub Pages, only when started by hand |
 
 Code comments and identifiers are mostly German. The page itself is in English.
 
@@ -80,6 +80,10 @@ python3 -m http.server
 ```
 
 Then open <http://localhost:8000>, or <http://localhost:8000/?data=local> for the full data, if you have built it. D3 and topojson-client load from a CDN, so you need an internet connection.
+
+## Publishing the website
+
+Merging into `main` does not change the website. To publish the current state of `main`, open [Publish website](https://github.com/oscipal/research-network/actions/workflows/pages.yml) under Actions, choose **Run workflow**, keep the branch `main`, and confirm.
 
 ## Building from a Scopus export
 
