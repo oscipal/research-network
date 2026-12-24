@@ -15,7 +15,7 @@ if (!voll) { A = []; P = P.map(([y, kat, a]) => [y, '', '', '', 0, a.map((st, n)
 const titel = eigen ? Q.titel(eigen) : 'SMOS research network'; document.title = titel; Q?.leiste(eigen);
 // Wonach die Farben einteilen: Anwendung, bei eigenen Daten auch Thema, Stichwort oder Zeitschrift
 const ART = eigen?.gruppe || 'application', ARTEN = { application: 'applications', topic: 'topics', keyword: 'keywords', journal: 'journals' }[ART], gross = t => t[0].toUpperCase() + t.slice(1);
-$('alleK').textContent = 'All ' + ARTEN; $('filter').setAttribute('aria-label', 'Filter by ' + ART);
+$('filter').setAttribute('aria-label', 'Filter by ' + ART);
 const land = new Intl.DisplayNames(['en'], { type: 'region' });
 
 // ---------- Paper aufbereiten: Institute und Institutspaare (nur zwischen verschiedenen Autoren)
@@ -123,7 +123,7 @@ let schilder = new Map();   // Bündel -> Seite des zuletzt gezeigten Namens
 function beschrifte(nb) {
   const voll = namen ? N.filter(o => { const x = sx(o.c), y = sy(o.c); return x > -20 && x < b + 20 && y > -20 && y < h + 20; }) : [];
   const kisten = voll.filter(o => o.r > (voll.length < 150 ? 0 : 5)).map(o => [sx(o.c) - o.r, sy(o.c) - o.r, sx(o.c) + o.r, sy(o.c) + o.r, o]);
-  if (ctx.canvas === cv) kisten.push([b - 62, 0, b, 320, null], [0, 0, $('kopf').offsetWidth + 18, $('kopf').offsetHeight + 18, null]);          // Platz der Kartenknöpfe und der Suche
+  if (ctx.canvas === cv) kisten.push([0, 0, 62, 268, null], [0, 0, $('kopf').offsetLeft + $('kopf').offsetWidth + 6, 62, null], [b - 62, 0, b, 62, null]);          // Platz der Kartenknöpfe und der Suche
   const wert = o => gewaehlt(o) ? 1e6 : (nb.has(o.c) ? 1e4 : 0) + o.n * (schilder.has(o.c) ? 1.35 : 1);   // sichtbare Namen bleiben eher stehen
   const max = b < 600 ? 7 : 16 + Math.max(0, stufe(T.k)) * 2, neue = new Map(); let z = 0;
   ctx.textAlign = 'left'; ctx.lineJoin = 'round';
@@ -252,9 +252,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { zu(); if (wahl) wae
 for (const y of jahre) { $('von').append(new Option(y, y)); $('bis').append(new Option(y, y)); }
 const jk = d3.rollup(P, v => { const z = new Uint16Array(KAT.length); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
 KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t, title: t || '' }), el('b')); c.hidden = !t; c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
-  c.onclick = () => { if (AN_K.size === KAT.length) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); if (!AN_K.size) KAT.forEach((_, i) => AN_K.add(i)); } else AN_K.add(k); zeit(von, bis); }; });
-$('alleK').onclick = () => { KAT.forEach((_, i) => AN_K.add(i)); zeit(von, bis); };
-function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); $('alleK').hidden = AN_K.size === KAT.length; }
+  c.onclick = () => { if (AN_K.size === KAT.length) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); } else AN_K.add(k);
+    if (!AN_K.size || KAT.every((t, i) => !t || AN_K.has(i))) KAT.forEach((_, i) => AN_K.add(i));          // die letzte abgewählt oder alle benannten an: wieder alle
+    zeit(von, bis); }; });
+function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); }
 function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
 const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let xb, balken = [], strichZ, knoepfe = [];

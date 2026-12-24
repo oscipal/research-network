@@ -135,7 +135,7 @@ export function oeffne(K) {
   const alleK = [...K.KAT.keys()].filter(k => K.KAT[k]), kat = new Set(K.kat); let linienFrei = true;
   const setze = f => { f(); if (!kat.size) alleK.forEach(k => kat.add(k)); if (linienFrei) linien.s.value = kat.size < alleK.length ? 'einzeln' : 'alle'; zeige(); };
   const wahlK = alleK.map(k => { const p = el('i', { className: 'pkt' }); p.style.background = `var(--k${k})`; return el('button', { type: 'button', onclick: () => setze(() => { if (kat.size === alleK.length) { kat.clear(); kat.add(k); } else if (!kat.delete(k)) kat.add(k); }) }, p, K.KAT[k]); });
-  const wieder = el('button', { type: 'button', className: 'alle', textContent: 'All ' + K.ARTEN, onclick: () => setze(() => alleK.forEach(k => kat.add(k))) }), auswahl = el('div', { className: 'auswahl' }, ...wahlK, wieder);
+  const auswahl = el('div', { className: 'auswahl' }, ...wahlK);
   auswahl.setAttribute('role', 'group'); auswahl.setAttribute('aria-label', 'Show ' + K.ARTEN); linien.s.onchange = () => { linienFrei = false; }; if (kat.size < alleK.length) linien.s.value = 'einzeln';
   const haken = el('input', { type: 'checkbox', checked: true }), hakenA = el('input', { type: 'checkbox', checked: true }), zeileA = el('label', { className: 'haken' }, hakenA, 'Timeline with papers per year'), vor = el('canvas'), text = el('p'), fehler = el('p'), balken = el('progress', { hidden: true });
   vor.setAttribute('role', 'img'); vor.setAttribute('aria-label', 'Preview'); fehler.setAttribute('role', 'alert');
@@ -148,7 +148,7 @@ export function oeffne(K) {
   const schritte = () => { const [a, c] = spanne(); return Array.from({ length: c - a + 1 }, (_, i) => [modus.s.value === 'kum' ? a : a + i, a + i]); };
   const ms = () => 1500 / +tempo.s.value, optionen = lang => ({ lang, schema: grund.s.value, rahmen: haken.checked, achse: animation && hakenA.checked, blass: !animation, einzeln: linien.s.value === 'einzeln', bunt: farbe.s.value === 'bunt', kat });
   function zeige() {
-    art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = auswahl.hidden = was !== 2; farbe.l.hidden = was === 2; dlg.classList.toggle('linie', was === 2); wahlK.forEach((b, i) => b.setAttribute('aria-pressed', kat.has(alleK[i]))); wieder.hidden = kat.size === alleK.length; fehler.textContent = '';
+    art.forEach((k, i) => k.setAttribute('aria-pressed', was === i)); [format, modus, tempo, gross].forEach(f => f.l.hidden = !animation); groesse.l.hidden = animation; zeileA.hidden = !animation; linien.l.hidden = auswahl.hidden = was !== 2; farbe.l.hidden = was === 2; dlg.classList.toggle('linie', was === 2); wahlK.forEach((b, i) => b.setAttribute('aria-pressed', kat.has(alleK[i]))); fehler.textContent = '';
     const klein = Math.min(1400, 520 * (devicePixelRatio || 1));
     if (was === 2) { diagramm(K, ...spanne(), optionen(klein), vor); text.textContent = 'Uses the years you have chosen on the page.'; return; }
     const S = schritte(), F = flaeche(K, optionen(klein), vor); F.bild(...(animation ? S.at(-1) : [K.von, K.bis]));
@@ -156,7 +156,7 @@ export function oeffne(K) {
   }
   dlg.onchange = zeige;
   los.onclick = async () => {
-    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, hakenA, ...wahlK, wieder, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
+    const lauf = laeuft = { ab: false }, S = schritte(), sperre = an => { for (const e of [...art, los, haken, hakenA, ...wahlK, ...felder.querySelectorAll('select')]) e.disabled = an; balken.hidden = !an; };
     const weiter = i => { if (lauf.ab) throw lauf; balken.max = S.length; balken.value = i; };
     sperre(true); balken.removeAttribute('value'); fehler.textContent = '';
     try {
