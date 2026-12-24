@@ -1,5 +1,6 @@
 // OpenAlex-Suche -> Karte. Die Abfragen gehen direkt vom Browser an api.openalex.org.
 import { gruppiere, streue } from './netz.js';
+import { ladeCampus } from './campus.js';
 
 const API = 'https://api.openalex.org/', JE = 100, zahl = n => n.toLocaleString('en-GB');
 export const HOECHSTENS = 5000;          // ohne Schlüssel reicht das Tageskontingent für etwa 100 Seiten zu 100 Papern
@@ -43,11 +44,11 @@ export async function suche(eingabe, { key, signal, melde }) {
   // Je Autor nur die genaueste Angabe: Träger wie CNRS oder ESA entfallen neben ihrem eigenen Institut
   const inst = new Map(), eigene = a => { const l = a.institutions.filter(i => i.id); return l.filter(i => !l.some(k => k !== i && k.id !== i.id && k.lineage?.includes(i.id) && !i.lineage?.includes(k.id))); };
   const roh = werke.map(w => w.authorships.map(a => ({ id: a.author.id || a.raw_author_name, name: a.author.display_name || a.raw_author_name || 'Unknown', st: eigene(a).map(i => { inst.set(i.id, i); return i.id; }) })));
-  const ids = [...inst.keys()], geo = new Map(); melde(`Locating ${zahl(ids.length)} institutes …`, .92);
-  (await alle(Array.from({ length: Math.ceil(ids.length / JE) }, (_, i) => () => hole('institutions', { filter: 'id:' + ids.slice(i * JE, (i + 1) * JE).map(kurz).join('|'), select: 'id,display_name,geo,country_code' }, o)))).forEach(d => d.results.forEach(i => geo.set(i.id, i)));
+  const ids = [...inst.keys()], geo = new Map(), liste = ladeCampus(); melde(`Locating ${zahl(ids.length)} institutes …`, .92);
+  (await alle(Array.from({ length: Math.ceil(ids.length / JE) }, (_, i) => () => hole('institutions', { filter: 'id:' + ids.slice(i * JE, (i + 1) * JE).map(kurz).join('|'), select: 'id,ror,display_name,geo,country_code' }, o)))).forEach(d => d.results.forEach(i => geo.set(i.id, i)));
 
-  const S = [], nr = new Map(), autor = new Map(), A = [], paper = [];
-  const stelle = id => { if (!nr.has(id)) { const i = geo.get(id), g = i?.geo; if (!g || g.latitude == null || g.longitude == null) nr.set(id, null); else { nr.set(id, S.length); S.push([i.display_name, g.latitude, g.longitude, 0, i.country_code || g.country_code || '']); } } return nr.get(id); };
+  const C = await liste, S = [], nr = new Map(), autor = new Map(), A = [], paper = [];
+  const stelle = id => { if (!nr.has(id)) { const i = geo.get(id), g = i?.geo, w = C.nachRor(i?.ror); if (!w && (!g || g.latitude == null || g.longitude == null)) nr.set(id, null); else { nr.set(id, S.length); S.push([i.display_name, w?.la ?? g.latitude, w?.lo ?? g.longitude, w ? 1 : 0, i.country_code || g?.country_code || '']); } } return nr.get(id); };
   werke.forEach((w, n) => {
     const a = roh[n].map(({ id, name, st }) => { if (!autor.has(id)) { autor.set(id, A.length); A.push(name); } return [autor.get(id), st.map(stelle).filter(i => i !== null)]; });
     if (w.publication_year && a.some(([, st]) => st.length)) paper.push({ y: w.publication_year, t: w.title || 'Untitled', j: w.primary_location?.source?.display_name || '', d: w.doi || w.id, c: w.cited_by_count || 0, a, themen: w.primary_topic ? [w.primary_topic.display_name] : [], worte: (w.keywords || []).map(k => k.display_name) });

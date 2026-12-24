@@ -1,6 +1,7 @@
 // Scopus-CSV -> Karte, vollständig im Browser. Überträgt pipeline/parse.py, b.py und data.py;
 // die Tabellen regeln.json und orte.json schreibt pipeline/webdaten.py.
 import { gruppiere, streue, atmer } from './netz.js';
+import { abstand, ladeCampus } from './campus.js';
 
 const na = s => s.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').toLowerCase().replaceAll('-', ' ').replace(/\s+/g, ' ').trim();
 
@@ -30,15 +31,15 @@ const GLEICH = { technical: 'technology', technological: 'technology', tech: 'te
 const BLEIBT = /Jet Prop|Salamanca|Shanghai Ocean|ICHARM|Parthenope|South Carolina|Oregon|Albany|Llanuras|Buenos Aires|IRHOB|South China Sea|Henan Univ|Pacific Northwest|Goddard|, Paris|Oceanographic/;
 const KEINS = /^(IEEE|Independent|American (Geo|Met)|Consultant|Sigma Xi)|^Independent Research/i;
 
+const teile = a => a.replace(/,\s*((Co\.?,? ?)?(Ltd|Inc|LLC|S\.L)\b)/g, ' $1').split(',').map(p => p.trim());
 function org(a) {
-  const ps = a.replace(/,\s*((Co\.?,? ?)?(Ltd|Inc|LLC|S\.L)\b)/g, ' $1').split(',').map(p => p.trim());
+  const ps = teile(a);
   for (const [i, k] of K.entries()) { const c = ps.filter(p => k.test(na(p)) && !TEIL.test(na(p))); if (c.length) return i ? c[0] : c.at(-1); }
   return ps[0];
 }
 const schluessel = o => [...new Set((na(o).replace(/\([^)]*\)|\b\d{4,}\b/g, '').match(/[a-z0-9]+/g) || []).map(x => GLEICH[x] || x))].filter(x => !STOP.has(x)).sort().join(' ') || na(o);
-function abstand(a, b, c, d) { const p = Math.PI / 180, x = Math.sin((c - a) * p / 2) ** 2 + Math.cos(a * p) * Math.cos(c * p) * Math.sin((d - b) * p / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); }
 
-export function verorter(R, O) {
+export function verorter(R, O, C) {
   const laender = Object.entries(O.laender).sort((x, y) => y[0].length - x[0].length), regeln = R.regeln.map(([name, la, lo, rx, nur, cc]) => ({ name, la, lo, rx: new RegExp(rx), nur, cc }));
   const verzeichnis = new Map();          // Land -> Ortsname -> Orte, je Land erst bei Bedarf
   const orte = cc => {
@@ -49,27 +50,36 @@ export function verorter(R, O) {
     return verzeichnis.get(cc);
   };
   const land = a => { const n = na(a); for (const [k, cc] of laender) if (n.endsWith(k) && (n.length === k.length || !/[a-z]/.test(n[n.length - k.length - 1]))) return cc; return null; };
-  function stadt(a, cc) {
-    const st = cc === 'US' ? a.match(/\b([A-Z]{2})\b(?=[ ,\d-]*(, )?United States)/)?.[1] : null, V = orte(cc), glatt = s => s.replace(/^[ \-.]+|[ \-.]+$/g, '');
-    for (const p of a.split(',').map(na).reverse()) for (const q of [p, glatt(p.replace(/\b[a-z]{0,2}\d[\w-]*\b/g, '').replace(/\b(cedex|cdx)\b.*/, ''))]) for (const r of [q, q.replace(/ (city|province|shi)$/, ''), q.replace(/\b[a-z]{2}$/, '').trim()]) {
+  function staedte(a, cc) {          // die wahrscheinlichste zuerst, in gleich auch Orte desselben Namens
+    const aus = [], st = cc === 'US' ? a.match(/\b([A-Z]{2})\b(?=[ ,\d-]*(, )?United States)/)?.[1] : null, V = orte(cc), glatt = s => s.replace(/^[ \-.]+|[ \-.]+$/g, '');
+    const [ende, ...vorn] = a.split(',').map(na).reverse();          // das Land nur ohne anderen Treffer: “Cancún, México” liegt nicht in Mexiko-Stadt
+    for (const p of [...vorn, ende]) if (p !== ende || !aus.length) for (const q of [p, glatt(p.replace(/\b[a-z]{0,2}\d[\w-]*\b/g, '').replace(/\b(cedex|cdx)\b.*/, ''))]) for (const r of [q, q.replace(/ (city|province|shi)$/, ''), q.replace(/\b[a-z]{2}$/, '').trim()]) {
       let l = V.get(r); if (!l || (r.length < 4 && r !== 'ulm')) continue;
       if (st) { l = l.filter(c => c.staat === st); if (!l.length) continue; }
-      const wert = c => c.ew + (cc !== 'US' && c.n === r ? 1e9 : 0); return l.reduce((x, y) => wert(y) > wert(x) ? y : x);
+      const wert = c => c.ew + (cc !== 'US' && c.n === r ? 1e9 : 0); aus.push({ ...l.reduce((x, y) => wert(y) > wert(x) ? y : x), gleich: l });
     }
-    return null;
+    return aus;
   }
-  // -> { name, la, lo, genau, cc, stadt? } oder null; stadt nur ohne Regel
+  function weltweit(a, cc, orte) {
+    if (!cc || !C) return null; orte = [...orte, ...orte.flatMap(o => o.gleich)]; let w = C.nachName(org(a), cc, orte);
+    if (!w && orte.length) for (const p of teile(a).filter(p => !TEIL.test(na(p)) && (K[0].test(na(p)) || K[1].test(na(p)))).reverse()) if (w = C.nachName(p, cc, orte, true)) break;
+    return w && { name: w.name.replace(/ \([^)]*\)$/, ''), la: w.la, lo: w.lo, genau: 1, cc, ror: w.ror };
+  }
+  // -> { name, la, lo, genau, cc, ror?, stadt? } oder null; ror aus der weltweiten Liste, stadt nur ohne Regel und Liste
   return a => {
-    const n = na(a), cc = land(a), c = cc && stadt(a, cc), r = regeln.find(r => (!cc || !r.nur || r.nur === cc) && r.rx.test(n));
+    const n = na(a), cc = land(a), orte = cc ? staedte(a, cc) : [], c = orte[0], r = regeln.find(r => (!cc || !r.nur || r.nur === cc) && r.rx.test(n));
     if (r) {
       if (c && abstand(r.la, r.lo, c.la, c.lo) > 45 && (!BLEIBT.test(r.name) || c.name === 'Ávila') && c.name !== 'San Román') {
+        const w = weltweit(a, cc, orte.slice(0, 1)); if (w) return w;
         const name = r.name.startsWith('Zhejiang') && c.name === 'Zhoushan' ? 'Zhejiang University (Ocean College), Zhoushan'
           : r.name.replace(/, (Peking|Ottawa|Toronto|Toulouse|Brest|Roma|Perugia)$/, '').replace(/, [^,(]*$/, '').replace('CSIRO Canberra', 'CSIRO').replace('CONAE, Argentinien', 'CONAE') + ', ' + c.name;
         return { name, la: c.la, lo: c.lo, genau: 0, cc };
       }
       return { name: r.name, la: r.la, lo: r.lo, genau: 1, cc: r.cc };
     }
-    return !c || KEINS.test(a) ? null : { name: org(a), la: c.la, lo: c.lo, genau: 0, cc, stadt: c.name };
+    if (KEINS.test(a)) return null;
+    const w = weltweit(a, cc, orte); if (w) return w;
+    return !c ? null : { name: org(a), la: c.la, lo: c.lo, genau: 0, cc, stadt: c.name };
   };
 }
 
@@ -83,18 +93,18 @@ export async function lies(dateien, melde = () => {}) {
     if (!kopf.includes('Authors with affiliations') || !kopf.includes('Affiliations')) throw { text: `“${d.name}” has no affiliations. Please export again from Scopus as CSV and tick “Affiliations”.` };
     for (const x of z) { const k = x.EID || x.DOI || x.Title + x.Year; if (!gesehen.has(k)) { gesehen.add(k); zeilen.push(x); } }
   }
-  const [R, O] = await Promise.all(['regeln', 'orte'].map(f => fetch(new URL(f + '.json', import.meta.url)).then(r => { if (!r.ok) throw { text: 'The list of places could not be loaded. Please try again.' }; return r.json(); })));
-  return baue(zeilen, R, O, melde);
+  const [C, R, O] = await Promise.all([ladeCampus(), ...['regeln', 'orte'].map(f => fetch(new URL(f + '.json', import.meta.url)).then(r => { if (!r.ok) throw { text: 'The list of places could not be loaded. Please try again.' }; return r.json(); }))]);
+  return baue(zeilen, R, O, C, melde);
 }
 
-export async function baue(zeilen, R, O, melde = () => {}) {
-  const ort = verorter(R, O), atme = atmer(), roh = [], stelle = new Map(), memo = new Map(), trenne = (s, t) => s.split(t).map(x => x.trim());
+export async function baue(zeilen, R, O, C, melde = () => {}) {
+  const ort = verorter(R, O, C), atme = atmer(), roh = [], stelle = new Map(), memo = new Map(), trenne = (s, t) => s.split(t).map(x => x.trim());
   const zaehl = (m, k) => m.set(k, (m.get(k) || 0) + 1), haeufig = m => [...m].reduce((x, y) => y[1] > x[1] ? y : x)[0];
   const sid = a => {
     if (memo.has(a)) return memo.get(a);
     const p = ort(a); let i = null;
     if (p) {
-      const k = p.stadt === undefined ? 'R|' + p.name : ['F', p.cc, schluessel(p.name), K[0].test(na(p.name)) ? '' : p.stadt].join('|');
+      const k = p.ror ? 'W|' + p.ror : p.stadt === undefined ? 'R|' + p.name : ['F', p.cc, schluessel(p.name), K[0].test(na(p.name)) ? '' : p.stadt].join('|');
       if (!stelle.has(k)) { stelle.set(k, roh.length); roh.push({ ...p, namen: new Map(), staedte: new Map() }); }
       i = stelle.get(k); if (p.stadt !== undefined) { zaehl(roh[i].namen, p.name.replace(/^[ .]+|[ .]+$/g, '')); zaehl(roh[i].staedte, [p.stadt, p.la, p.lo].join('|')); }
     }
