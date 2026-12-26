@@ -216,20 +216,23 @@ const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
 const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), ...(bunt ? [b] : []), l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
+// Die Vorschau kennt keine Autoren je Paper, nur eine feste Liste der häufigsten [Name, Paper]
+const OBEN = voll || leer ? [] : await fetch('public/autoren.json').then(r => r.ok ? r.json() : []).catch(() => []);
 // Tabelle: Autoren nach Zahl der Paper im gewählten Zeitraum und Filter; wer gleich viele hat, teilt sich den Rang
 function autoren() {
-  const z = new Map(); aktiv.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => z.set(a, (z.get(a) || 0) + 1))); if (!z.size) return [];
-  let rang = 0, vor = 0; const l = [...z].sort((x, y) => y[1] - x[1] || A[x[0]].localeCompare(A[y[0]])).map(([a, n], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, A[a], n]; });
+  const z = new Map(); if (voll) aktiv.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => z.set(a, (z.get(a) || 0) + 1)));
+  const reihe = voll ? [...z].map(([a, n]) => [A[a], n]).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])) : OBEN; if (!reihe.length) return [];
+  let rang = 0, vor = 0; const l = reihe.map(([name, n], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, name, n]; });
   const kopf = (t, scope) => el('th', { textContent: t, scope }), koerper = el('tbody'), mehr = el('button', { textContent: 'Show more' }), tabelle = el('table', { className: 'autoren' }, el('thead', {}, el('tr', {}, kopf('#', 'col'), kopf('Author', 'col'), kopf('Papers', 'col'))), koerper); let k = 0;
   const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n]) => el('tr', {}, el('td', { textContent: nf(r) }), kopf(name, 'row'), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
-  mehr.style.marginTop = '10px'; mehr.onclick = () => zeige(30); zeige(10); return [el('h3', { textContent: `Authors with the most papers (${nf(l.length)} in total)` }), tabelle, mehr];
+  mehr.style.marginTop = '10px'; mehr.onclick = () => zeige(30); zeige(10); return [el('h3', { textContent: 'Authors with the most papers' + (voll ? ` (${nf(l.length)} in total)` : '') }), ...(voll ? [] : [el('p', { textContent: `Top ${l.length} for all years and all filters. This table stays the same when you change them.` })]), tabelle, mehr];
 }
 function info() {
   const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by ' + ART : '';
   if (!wahl) {
     const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * S.length + j; k.set(s, (k.get(s) || 0) + 1); }); });
     out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line ${voll ? 'to see the papers behind it' : 'for details'}.` }));
-    if (voll) out.push(...autoren());
+    out.push(...autoren());
     out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / S.length), j = s % S.length; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
   } else if (wahl.typ === 'inst') {

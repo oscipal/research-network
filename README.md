@@ -10,7 +10,7 @@ The map is published at <https://oscipal.github.io/research-network/>.
 
 The network comes from a Scopus export made on 24 December 2026 and shows 1,409 papers and 974 institutes. The map can load it in two forms:
 
-- **Public data (default).** The files in `site/public/` hold only the year, filter and institutes of each paper. Paper titles, keywords, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
+- **Public data (default).** The files in `site/public/` hold only the year, filter and institutes of each paper. Paper titles, keywords, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing. The only names are the 20 authors with the most papers, each with their total (`autoren.json`). That table in the side panel therefore does not change with the years or filters.
 - **Full data.** With your own export, you can build the full files as described below and add `?data=local` to the address of your local copy. The side panel then also lists papers and authors, and you can search for authors. Git ignores these files.
 
 ## Showing your own papers
@@ -125,6 +125,8 @@ python3 reduziert.py
 `genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL). `filter.mjs` works out the filters from the author keywords in `s.csv`, by the same rules as for an uploaded export. It leaves out Data assimilation, Radio frequency interference, Downscaling and Land surface model, which are methods or technical topics, and adds two small topics: VTEC and ionosphere, and solar flux and effects of the Sun. It also writes their names to `site/public/filter.json`.
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, filter (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
+
+`node autoren.mjs` writes `site/public/autoren.json`, the 20 authors with the most papers and their totals, from `s.csv`. It needs none of the other steps.
 
 The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables.
 

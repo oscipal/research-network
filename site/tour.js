@@ -16,7 +16,7 @@ const SCHRITTE = [
   ['#plus,#minus,#ganz', 'Zoom', 'Zoom in and out. The arrows show the whole world again.'],
   ['#namen,#bunt', 'Names and colours', 'Show or hide the names, and switch between one colour and a colour for each group.'],
   ['#grundkarte', 'Base map', 'Change the look of the map and of the names.'],
-  ['#details', 'Lists', 'See the top institutes and the closest partners. For your own papers, also the authors with the most papers.'],
+  ['#details', 'Lists', 'See the top institutes and the closest partners, and the authors with the most papers.'],
   ['#achse', 'Years', 'Drag across the years to choose a period.'],
   ['#play,#tempo,#modus', 'Play the years', 'Watch the map change over time. Choose the speed, and whether the years add up or show one at a time.'],
   ['#leg-punkte,#leg-linien', 'Dots and lines', 'Click the legend to change the size and style of the dots and lines.'],
