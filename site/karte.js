@@ -33,12 +33,6 @@ P = P.map(([y, t, j, d, c, a, kat]) => {
 const jahre = d3.range(d3.min(P, p => p.y) ?? 2000, (d3.max(P, p => p.y) ?? new Date().getFullYear()) + 1), Y0 = jahre[0], Y1 = jahre.at(-1);
 const gesamt = new Float64Array(S.length);
 P.forEach(p => p.inst.forEach(i => gesamt[i]++));
-// Ansicht eines Autors: nur seine Paper, und Linien nur zwischen seinen Instituten (p.selbst) und denen seiner Koautoren
-const vonAutor = a => P.filter(p => p.a.some(x => x[0] === a)).map(p => {
-  const selbst = new Set(), andere = new Set(), paare = new Map(); p.a.forEach(([x, st]) => st.forEach(i => (x === a ? selbst : andere).add(i)));
-  selbst.forEach(i => andere.forEach(j => { if (i !== j) paare.set(Math.min(i, j) * S.length + Math.max(i, j), i < j ? [i, j] : [j, i]); })); return { ...p, selbst, paare: [...paare.values()] };
-});
-const stationen = (p, a) => new Set(p.a.flatMap(x => x[0] === a ? x[1] : []));
 
 // ---------- Projektion in virtuelle Koordinaten (Weltbreite 1000)
 const proj = d3.geoMercator().scale(1000 / (2 * Math.PI)).translate([500, 400]).rotate([-11, 0]);
@@ -71,7 +65,6 @@ const stufe = k => Math.max(-2, Math.min(STUFEN, Math.floor(Math.log2(k) * 2))),
 
 // ---------- Zustand
 const AN_K = new Set(KAT.keys());
-let person = null, basis = P;          // person: Nummer des gezeigten Autors, basis: alle Paper oder seine
 let von = Y0, bis = Y1, minP = 1, namen = false, bunt = true, wahl = null, hover = null, T = d3.zoomIdentity, L = null, N = [], E = [], WE = [], aktiv = P, b = 0, h = 0, spiel = null, farben;
 const cv = $('c'); let ctx = cv.getContext('2d');          // beim Export kurz durch die Bildfläche ersetzt
 const radius = n => stil.punkt * (stil.gleich ? 5 : Math.min(15, 1.9 + .58 * Math.sqrt(n))), breite = n => stil.linie * Math.min(6, .5 * n ** .45);
@@ -81,19 +74,18 @@ const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorSchem
 const neu = () => { rechne(); male(); };
 function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
   const C = stufen[L], zu = stufen.zu[L], n = new Float64Array(C.length), intern = new Float64Array(C.length), K = new Map(), WK = new Map(), da = C.map(() => new Set()), kz = C.map(() => new Uint16Array(KAT.length));
-  const mit = wahl?.typ === 'mit' ? wahl.a : null, M = C.length; if (mit !== null) wahl = { ...wahl, ids: [...new Set(aktiv.flatMap(p => [...stationen(p, mit)]))] };
-  const ws = wahl?.typ === 'inst' ? new Set(wahl.ids) : null, heim = new Set();
+  const ws = wahl && wahl.typ === 'inst' ? new Set(wahl.ids) : null, M = C.length;
   for (const p of aktiv) {
     const gk = new Set(p.inst.map(i => zu[i])); gk.forEach(c => { n[c]++; kz[c][p.kat]++; }); p.inst.forEach(i => da[zu[i]].add(i));
-    const e = new Set(), we = new Set(), inn = new Set(), ko = mit !== null ? stationen(p, mit) : null; p.selbst?.forEach(i => heim.add(zu[i]));
+    const e = new Set(), we = new Set(), inn = new Set();
     for (const [i, j] of p.paare) {
       const a = zu[i], c = zu[j]; if (a === c) { inn.add(a); continue; }
-      const s = Math.min(a, c) * M + Math.max(a, c); e.add(s); if (ws ? ws.has(i) !== ws.has(j) : ko && (ko.has(i) && p.selbst.has(j) || ko.has(j) && p.selbst.has(i))) we.add(s);
+      const s = Math.min(a, c) * M + Math.max(a, c); e.add(s); if (ws && ws.has(i) !== ws.has(j)) we.add(s);
     }
     e.forEach(s => K.set(s, (K.get(s) || 0) + 1)); we.forEach(s => WK.set(s, (WK.get(s) || 0) + 1)); inn.forEach(c => intern[c]++);
   }
   hover = null;
-  N = []; C.forEach((c, i) => { if (n[i]) N.push(c.o = { c, i, n: n[i], intern: intern[i], inst: da[i], heim: heim.has(i), kz: kz[i], r: radius(n[i]), g: da[i].size > 1 }); });
+  N = []; C.forEach((c, i) => { if (n[i]) N.push(c.o = { c, i, n: n[i], intern: intern[i], inst: da[i], kz: kz[i], r: radius(n[i]), g: da[i].size > 1 }); });
   N.sort((x, y) => y.n - x.n);
   const mk = (K, ab) => [...K].filter(([, v]) => v >= ab).map(([s, v]) => ({ a: C[Math.floor(s / M)], b: C[s % M], n: v })).sort((x, y) => x.n - y.n);
   E = mk(K, minP); WE = mk(WK, 1);          // Auswahl zeigt immer alle ihre Linien
@@ -109,11 +101,11 @@ function strich(l, farbe, stark) {
   for (const e of l) { const q = bogen(e); if (!sicht(q)) continue; const n = e.n; ctx.globalAlpha = Math.min(.85, stark * Math.min(.5, .1 + .055 * Math.sqrt(n))); ctx.lineWidth = breite(n); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[2], q[3], q[4], q[5]); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
-const gewaehlt = o => wahl && (wahl.typ === 'paar' ? wahl.a.concat(wahl.b) : wahl.ids).some(i => o.inst.has(i));
+const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
 function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {          // blass: bei Auswahl den Rest abschwächen
   ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.wasser; ctx.fillRect(0, 0, b, h);
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.erde; ctx.fill(landPfad); ctx.strokeStyle = farben.grenzen; ctx.lineWidth = 1 / T.k; if (stil.grenzen) ctx.stroke(grenzPfad); if (kueste()) ctx.stroke(kuestePfad); ctx.restore();
-  const w = wahl && wahl.typ !== 'paar', pr = wahl && wahl.typ === 'paar';
+  const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
   if (!wahl) strich(E, farben.linien, stil.linieA); if (w) strich(WE, farben.linien, 1.7 * stil.linieA);
   if (pr) { const z = stufen.zu[L], x = z[wahl.a[0]], y = z[wahl.b[0]]; if (x !== y) strich([{ a: stufen[L][x], b: stufen[L][y], n: wahl.n }], farben.ink, 2); }
   if (hover && hover.a) strich([hover], farben.ink, 2);
@@ -127,7 +119,6 @@ function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {         
     else for (let k = 0; k < KAT.length; k++) if (o.kz[k]) {
       const w1 = w0 + o.kz[k] / o.n * 2 * Math.PI; ctx.beginPath(); if (o.kz[k] < o.n) ctx.moveTo(x, y); ctx.arc(x, y, R, w0, w1); ctx.fillStyle = farben['k' + k]; ctx.fill(); w0 = w1;
     }
-    if (o.heim) { ctx.beginPath(); ctx.arc(x, y, R + 3, 0, 7); ctx.strokeStyle = farben.ink; ctx.lineWidth = 2; ctx.stroke(); }          // Ring: hier arbeitet der gezeigte Autor
   }
   ctx.globalAlpha = 1; beschrifte(nb);
 }
@@ -182,7 +173,7 @@ const roK = new ResizeObserver(passt);
 function treffer(x, y) {
   let g = null, gd = 1e9; for (const o of N) { const d = Math.hypot(sx(o.c) - x, sy(o.c) - y); if (d < Math.max(o.r + 4, 12) && d - o.r < gd) { gd = d - o.r; g = o; } }
   if (g) return g; let best = null, bd = 1e9;
-  for (const e of (!wahl ? E : wahl.typ !== 'paar' ? WE : [])) {
+  for (const e of (!wahl ? E : wahl.typ === 'inst' ? WE : [])) {
     const q = bogen(e); if (!sicht(q)) continue; const tol = Math.max(wahl ? 3 : 5, breite(e.n) / 2 + (wahl ? 1 : 2));
     if (x < Math.min(q[0], q[2], q[4]) - tol || x > Math.max(q[0], q[2], q[4]) + tol || y < Math.min(q[1], q[3], q[5]) - tol || y > Math.max(q[1], q[3], q[5]) + tol) continue;
     let vx = q[0], vy = q[1];
@@ -213,13 +204,6 @@ let offen = false;          // Leiste von Hand geöffnet; sonst erscheint sie nu
 function seite(an) { $('app').classList.toggle('ohneSeite', !an); $('details').setAttribute('aria-pressed', an); passt(); }
 $('details').onclick = () => { offen = $('app').classList.contains('ohneSeite'); seite(offen); };
 function waehle(w) { wahl = w; seite(!!w || offen); neu(); info(); }
-function zeigeAutor(a) {          // null: wieder alle Paper
-  stopp(); person = a; wahl = null; basis = a === null ? P : vonAutor(a); jk = proJahr(); if (eigen) eigen.autor = a ?? undefined;          // wird mit den Daten gespeichert, wenn sich die Filter ändern
-  offen = a !== null; seite(offen); if (a !== null && !basis.some(p => AN_K.has(p.kat))) KAT.forEach((_, k) => AN_K.add(k)); zeit(Y0, Y1);
-  const ids = a === null ? [] : [...new Set(basis.flatMap(p => p.inst))]; if (ids.length) rahmen(ids, 60); else flieg(welt());
-}
-// Klick auf einen Namen: in der Ansicht eines Autors die gemeinsamen Paper, sonst dessen eigene Ansicht
-const geheAutor = a => { if (person === null) return zeigeAutor(a); if (a === person) return waehle(null); waehle({ typ: 'mit', a, ids: [] }); };
 const zeile = (t, n, f) => { const z = el('button', { className: 'zeile' }, el('span', { textContent: t }), el('b', { textContent: n })); z.onclick = f; return z; };
 function liste(titel, items, bau, start = 10) {
   const k = el('div'), m = el('button', { textContent: 'Show more' }); let z = 0; m.style.marginTop = '10px';
@@ -231,37 +215,21 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
 const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), ...(bunt ? [b] : []), l] : []; };
-// Zeile mit Balken je Jahr: wann es gemeinsame Paper gab, in den Farben der Filter
-function verlauf(name, ps, f) {
-  const [a, c] = d3.extent(basis, p => p.y), n = c - a + 1, B = 96, H = 22, st = B / n, z = new Map(), [y0, y1] = d3.extent(ps, p => p.y), g = sv('svg', { width: B, height: H, 'aria-hidden': true });
-  ps.forEach(p => { if (!z.has(p.y)) z.set(p.y, new Uint16Array(KAT.length)); z.get(p.y)[p.kat]++; }); const max = Math.max(3, ...[...z.values()].map(v => d3.sum(v)));
-  g.append(sv('rect', { x: 0, y: H - 1, width: B, height: 1, style: 'fill:var(--rand)' }));
-  z.forEach((v, y) => { let yy = H - 1; const s = d3.sum(v); (bunt ? [...v] : [s]).forEach((m, k) => { if (!m) return; const h = m / max * (H - 1); yy -= h; g.append(sv('rect', { x: (y - a) * st, y: yy, width: Math.max(1.5, Math.min(st * .8, 12)), height: h, style: `fill:var(--${bunt ? 'k' + k : 'ein'})` })); }); });
-  const r = el('button', { className: 'zeile verlauf' }, el('span', {}, name, el('small', { textContent: y0 === y1 ? y0 : `${y0} to ${y1}` })), g, el('b', { textContent: ps.length })); r.onclick = f; return r;
-}
-const sammle = (ps, f) => { const m = new Map(); ps.forEach(p => new Set(f(p)).forEach(k => m.has(k) ? m.get(k).push(p) : m.set(k, [p]))); return [...m].sort((x, y) => y[1].length - x[1].length || d3.max(y[1], p => p.y) - d3.max(x[1], p => p.y)); };
-function infoAutor(zr, fl) {
-  const heim = sammle(aktiv, p => p.selbst), ko = sammle(aktiv, p => p.a.map(x => x[0]).filter(a => a !== person)), pi = sammle(aktiv, p => p.paare.map(([i, j]) => p.selbst.has(i) ? p.selbst.has(j) ? [i, j] : [j] : [i]).flat()).filter(([i]) => !heim.some(h => h[0] === i)), out = [el('h2', { textContent: A[person] })], [a, c] = d3.extent(basis, p => p.y);
-  if (!eigen?.nurAutor) out.push(el('div', { className: 'kn' }, el('button', { textContent: 'Show all papers', onclick: () => zeigeAutor(null) })));
-  out.push(zahlen([[aktiv.length, 'papers'], [ko.length, 'co-authors'], [pi.length, 'partner institutes']]), el('p', { textContent: `Period ${zr}${fl}. Rings on the map mark the author’s own institutes, lines lead to the co-authors’. Bars show joint papers per year, ${a} to ${c}.` }));
-  if (ko.length) out.push(...liste('Co-authors', ko, ([k, ps]) => verlauf(A[k], ps, () => geheAutor(k)), 10));
-  if (pi.length) out.push(...liste('Partner institutes', pi, ([i, ps]) => verlauf(S[i][0], ps, () => geheInst(i)), 8));
-  if (heim.length) out.push(...liste('Own institutes', heim, ([i, ps]) => verlauf(S[i][0], ps, () => geheInst(i)), 5));
-  return [...out, ...anw(aktiv), ...(aktiv.length ? liste('Papers', sortP(aktiv), paperZ) : [])];
-}
-function infoMit(zr, fl) {
-  const k = wahl.a, ps = aktiv.filter(p => p.a.some(x => x[0] === k)), wo = sammle(ps, p => stationen(p, k)), kn = el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) }));
-  kn.append(el('button', { textContent: 'Show their collaborations', title: `Show the collaborations of ${A[k]}`, onclick: () => eigen?.nurAutor ? Q.autorSuche(A[k]) : zeigeAutor(k) }));
-  return [el('h2', { textContent: `${A[person]} and ${A[k]}` }), el('p', { textContent: `${pl(ps.length)} in common, ${zr}${fl}` }), kn, ...(wo.length ? liste('Institutes of ' + A[k], wo, ([i, l]) => verlauf(S[i][0], l, () => geheInst(i)), 6) : []), ...anw(ps), ...(ps.length ? liste('Joint papers', sortP(ps), paperZ, 15) : [])];
-}
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
+// Tabelle: Autoren nach Zahl der Paper im gewählten Zeitraum und Filter; wer gleich viele hat, teilt sich den Rang
+function autoren() {
+  const z = new Map(); aktiv.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => z.set(a, (z.get(a) || 0) + 1))); if (!z.size) return [];
+  let rang = 0, vor = 0; const l = [...z].sort((x, y) => y[1] - x[1] || A[x[0]].localeCompare(A[y[0]])).map(([a, n], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, A[a], n]; });
+  const kopf = (t, scope) => el('th', { textContent: t, scope }), koerper = el('tbody'), mehr = el('button', { textContent: 'Show more' }), tabelle = el('table', { className: 'autoren' }, el('thead', {}, el('tr', {}, kopf('#', 'col'), kopf('Author', 'col'), kopf('Papers', 'col'))), koerper); let k = 0;
+  const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n]) => el('tr', {}, el('td', { textContent: nf(r) }), kopf(name, 'row'), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
+  mehr.style.marginTop = '10px'; mehr.onclick = () => zeige(30); zeige(10); return [el('h3', { textContent: `Authors with the most papers (${nf(l.length)} in total)` }), tabelle, mehr];
+}
 function info() {
   const box = $('info'), zr = von === bis ? `${von}` : `${von} to ${bis}`, out = [], fl = AN_K.size < KAT.length ? ', filtered by ' + ART : '';
-  if (person !== null && !wahl) out.push(...infoAutor(zr, fl));
-  else if (wahl?.typ === 'mit') out.push(...infoMit(zr, fl));
-  else if (!wahl) {
+  if (!wahl) {
     const n = new Map(), k = new Map(); aktiv.forEach(p => { p.inst.forEach(i => n.set(i, (n.get(i) || 0) + 1)); p.paare.forEach(([i, j]) => { const s = i * S.length + j; k.set(s, (k.get(s) || 0) + 1); }); });
     out.push(zahlen([[aktiv.length, 'papers'], [n.size, 'institutes'], [k.size, 'links']]), el('p', { textContent: `Period ${zr}${fl}. Click a dot or line ${voll ? 'to see the papers behind it' : 'for details'}.` }));
+    if (voll) out.push(...autoren());
     out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / S.length), j = s % S.length; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
   } else if (wahl.typ === 'inst') {
@@ -275,7 +243,7 @@ function info() {
     const so = m => [...m].sort((x, y) => y[1] - x[1]);
     if (ids.size > 1) out.push(...liste('Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     if (pa.size) out.push(...liste('Most frequent partners', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 6), ...liste('Papers', sortP(ps), paperZ));
+    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => el('div', { className: 'zeile' }, el('span', { textContent: A[a] }), el('b', { textContent: v })), 6), ...liste('Papers', sortP(ps), paperZ));
   } else {
     const a = new Set(wahl.a), c = new Set(wahl.b), ps = aktiv.filter(p => p.paare.some(([i, j]) => a.has(i) && c.has(j) || a.has(j) && c.has(i))); wahl.n = ps.length || 1;
     const nm = l => { const t = S[l.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]][0]; return l.length > 1 ? `${t} and ${l.length - 1} more` : t; };
@@ -284,11 +252,11 @@ function info() {
   box.replaceChildren(...out);
 }
 // Suche
-const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SN = S.map(s => ohne(s[0])), AN = A.map(ohne), AZ = new Uint32Array(A.length); P.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => AZ[a]++));
+const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SN = S.map(s => ohne(s[0])), AN = A.map(ohne);
 $('suche').oninput = () => {
   const q = ohne($('suche').value.trim()), r = []; if (q.length > 1) {
     SN.map((n, i) => i).filter(i => SN[i].includes(q)).sort((x, y) => gesamt[y] - gesamt[x]).slice(0, 12).forEach(i => r.push(zeile(S[i][0], gesamt[i], () => { zu(); geheInst(i); })));
-    AN.map((n, i) => i).filter(i => AZ[i] && q.split(/[\s,.]+/).every(w => AN[i].includes(w))).sort((x, y) => AZ[y] - AZ[x]).slice(0, 8).forEach(a => r.push(zeile(`${A[a]} (author)`, pl(AZ[a]), () => { zu(); if (eigen?.nurAutor) geheAutor(a); else if (a !== person) zeigeAutor(a); })));
+    AN.map((n, i) => i).filter(i => AN[i].includes(q)).slice(0, 8).forEach(a => { const st = [...new Set(P.flatMap(p => p.a.filter(x => x[0] === a).flatMap(x => x[1])))]; if (st.length) r.push(zeile(`${A[a]} (author)`, st.length === 1 ? '1 institute' : st.length + ' institutes', () => { zu(); waehle({ typ: 'inst', ids: st }); rahmen(st, 60); })); });
     if (!r.length) r.push(el('p', { textContent: 'No match', style: 'padding:8px' }));
   } $('treffer').replaceChildren(...r);
 };
@@ -298,13 +266,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { zu(); if (wahl) wae
 
 // ---------- Zeitachse
 for (const y of jahre) { $('von').append(new Option(y, y)); $('bis').append(new Option(y, y)); }
-const proJahr = () => d3.rollup(basis, v => { const z = new Uint16Array(KAT.length); v.forEach(p => z[p.kat]++); return z; }, p => p.y); let jk = proJahr();
+const jk = d3.rollup(P, v => { const z = new Uint16Array(KAT.length); v.forEach(p => z[p.kat]++); return z; }, p => p.y);
 KAT.forEach((t, k) => { const c = el('button', { id: 'kat' + k }, punkt(k), el('span', { textContent: t, title: t || '' }), el('b')); c.hidden = !t; c.style.setProperty('--f', `var(--k${k})`); $('filter').append(c);
   c.onclick = () => { if (AN_K.size === KAT.length) { AN_K.clear(); AN_K.add(k); } else if (AN_K.has(k)) { AN_K.delete(k); } else AN_K.add(k);
     if (!AN_K.size || KAT.every((t, i) => !t || AN_K.has(i))) KAT.forEach((_, i) => AN_K.add(i));          // die letzte abgewählt oder alle benannten an: wieder alle
     zeit(von, bis); }; });
-function chips() { const z = new Uint16Array(KAT.length); basis.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); }
-function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = basis.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
+function chips() { const z = new Uint16Array(KAT.length); P.forEach(p => { if (p.y >= von && p.y <= bis) z[p.kat]++; }); KAT.forEach((_, k) => { const c = $('kat' + k); c.setAttribute('aria-pressed', AN_K.has(k)); c.lastChild.textContent = z[k]; }); }
+function zeit(a, c) { von = Math.min(a, c); bis = Math.max(a, c); aktiv = P.filter(p => p.y >= von && p.y <= bis && AN_K.has(p.kat)); chips(); $('von').value = von; $('bis').value = bis; $('tip').style.display = 'none'; neu(); info(); achse(); }
 const ax = $('achse'), ns = 'http://www.w3.org/2000/svg', sv = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let xb, balken = [], strichZ, knoepfe = [];
 function achsePos() {      // Regler und Helligkeit der Balken
@@ -370,11 +338,11 @@ function aufnahme() {
     const alt = { ctx, T, L, b, h, wahl, namen, minP, bunt, aktiv, hover, schilder, farben, N, E, WE };
     try {
       ({ T, L, b, h, wahl, namen, minP } = z); bunt = farbe; ctx = ziel; schilder = sch; leseFarben(schema);
-      aktiv = basis.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben, blass); sch = schilder;
+      aktiv = P.filter(p => p.y >= a && p.y <= c && z.kat.has(p.kat)); rechne(); zeichne(dpr, oben, blass); sch = schilder;
     } finally { ({ ctx, T, L, b, h, wahl, namen, minP, bunt, aktiv, hover, schilder, farben, N, E, WE } = alt); N.forEach(o => o.c.o = o); }
   };
   const farbenFuer = schema => { const alt = farben; leseFarben(schema); const f = farben; farben = alt; return f; };
-  return { ...z, titel: person !== null ? 'Collaborations of ' + A[person] : eigen ? Q.titel(eigen) : 'SMOS research network', ring: person !== null, eigen: !!eigen, ART, ARTEN, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
+  return { ...z, titel: eigen ? Q.titel(eigen) : 'SMOS research network', eigen: !!eigen, ART, ARTEN, Y0, Y1, KAT, jk, maleIn, farbenFuer, neueFolge: () => { sch = new Map(); }, modus: $('modus').value, tempo: $('tempo').value };
 }
 $('export').onclick = async () => {
   stopp(); $('export').disabled = true;
@@ -396,7 +364,7 @@ leseFarben(); legende(); $('lade').remove(); L = gruppe(1); rechne();
 const themaNeu = () => { leseFarben(); male(); };
 const moT = new MutationObserver(themaNeu); moT.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', themaNeu); document.fonts?.ready.then(male);
-const start = d => { if (d?.kat?.length) { AN_K.clear(); d.kat.forEach(k => AN_K.add(k)); } if (d && d.von) { zeit(d.von, d.bis); } else zeit(Y0, Y1); roK.observe($('karte')); roA.observe(ax); if (eigen?.autor != null && A[eigen.autor]) requestAnimationFrame(() => zeigeAutor(eigen.autor)); };
+const start = d => { if (d?.kat?.length) { AN_K.clear(); d.kat.forEach(k => AN_K.add(k)); } if (d && d.von) { zeit(d.von, d.bis); } else zeit(Y0, Y1); roK.observe($('karte')); roA.observe(ax); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ von, bis, kat: [...AN_K] })); if (hot?.ready) hot.ready(start); else start(hot?.data);
 import('./tour.js').then(t => t.einrichten()).catch(e => console.error(e));
 window.__karte = { zustand: () => ({ T, L, N, E, WE, aktiv, wahl }), waehle, zeit, S, P };
