@@ -97,6 +97,9 @@ export async function lies(dateien, melde = () => {}) {
   return baue(zeilen, R, O, C, melde);
 }
 
+// Fügt Stücke wieder zusammen, die ein Strichpunkt innerhalb einer Klammer getrennt hat: “CESBIO (UMR 5126; CNRS, CNES), Toulouse”
+const klammern = l => { const aus = []; let offen = 0; for (const t of l) { if (offen > 0) aus.push(aus.pop() + '; ' + t); else { aus.push(t); offen = 0; } offen += (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length; } return aus; };
+
 export async function baue(zeilen, R, O, C, melde = () => {}) {
   const ort = verorter(R, O, C), atme = atmer(), roh = [], stelle = new Map(), memo = new Map(), trenne = (s, t) => s.split(t).map(x => x.trim());
   const zaehl = (m, k) => m.set(k, (m.get(k) || 0) + 1), haeufig = m => [...m].reduce((x, y) => y[1] > x[1] ? y : x)[0];
@@ -113,8 +116,9 @@ export async function baue(zeilen, R, O, C, melde = () => {}) {
   const autor = new Map(), A = [], paper = [];
   for (const [nr, x] of zeilen.entries()) {
     await atme(); if (nr % 25 === 0) melde(`Finding the institutes … ${nr.toLocaleString('en-GB')} of ${zeilen.length.toLocaleString('en-GB')} papers`, nr / zeilen.length);
-    const jahr = parseInt(x.Year), affs = [...new Set(trenne(x.Affiliations, '; ').filter(Boolean))].sort((p, q) => q.length - p.length); if (!affs.length || !jahr) continue;
-    const ent = x['Authors with affiliations'].split('; '), voll = trenne((x['Author full names'] || '').replace(/\s*\(\d+\)/g, ''), ';'), ids = trenne(x['Author(s) ID'] || '', ';');
+    const jahr = parseInt(x.Year), voll = trenne((x['Author full names'] || '').replace(/\s*\(\d+\)/g, ''), ';'), ids = trenne(x['Author(s) ID'] || '', ';');
+    let ent = x['Authors with affiliations'].split('; '), affs = trenne(x.Affiliations, '; '); const ganz = klammern(ent); if (ent.length !== voll.length && ganz.length === voll.length) { ent = ganz; affs = klammern(affs); }
+    affs = [...new Set(affs.filter(Boolean))].sort((p, q) => q.length - p.length); if (!affs.length || !jahr) continue;
     const a = ent.map((e, n) => {
       const st = new Set(); let rest = e; for (const f of affs) if (rest.includes(f)) { rest = rest.replace(f, () => '\0'); const i = sid(f); if (i !== null) st.add(i); }
       const name = ent.length === voll.length ? voll[n] : e.split(',')[0], id = ent.length === voll.length && ids.length === voll.length ? ids[n] : name;

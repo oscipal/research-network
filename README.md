@@ -15,7 +15,7 @@ The network comes from a Scopus export made on 24 December 2026 and shows 1,409 
 
 ## Showing your own papers
 
-Two buttons in the panel at the top replace the SMOS preview with other papers. The info button at the top right shows these instructions on the website.
+Buttons in the panel at the top replace the SMOS preview with other papers. The info button at the top right shows these instructions on the website.
 
 ### From Scopus
 
@@ -51,6 +51,19 @@ Affiliations and author keywords are not always ticked at first. The map cannot 
 
 The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A [free API key](https://openalex.org/settings/api) lifts the limit per search and allows about 200,000 papers a day. If the allowance runs out, the map shows what was loaded, and **Show loaded papers** stops a long search early. The key is stored only in your browser and sent only to OpenAlex.
 
+### Collaborations of one author
+
+**Find author** shows who one author worked with over the years. There are two ways to load the papers:
+
+- **Search by name** finds the author in OpenAlex, by name or ORCID. OpenAlex sometimes lists one person several times, so you can tick several entries. For papers with more than 100 authors, the full author list is loaded for the first 100 such papers; the others show only the first 100 authors.
+- **Upload Scopus CSV** reads an export as described above. If one author is on nearly all the papers, the map shows that author. Otherwise you choose one from a list.
+
+In papers that are already loaded, type a name in the search field on the map, or click an author in the list of an institute. **Show all papers** goes back.
+
+The map then shows only this author's papers. Rings mark the author's own institutes. Lines join them only to the institutes of the co-authors, not the co-authors' institutes to each other. The side panel lists co-authors, partner institutes and the author's own institutes, each with a small chart of the joint papers per year. The timeline, **Play**, the filters and the downloads apply to this view too. Click a co-author to see the joint papers.
+
+The SMOS preview has no author names, so an author can only be shown from OpenAlex or your own export.
+
 ### Where institutes are placed
 
 Institutes in your own papers are looked up in a worldwide list, by name for Scopus and by ROR ID for OpenAlex, and placed near their real site. A match only counts if it is close to a city named in the affiliation. Institutes that are not in the list are placed in their city. The dot's details say which of the two applies.
@@ -68,7 +81,7 @@ The filters and colours come from the loaded papers: the nine most useful keywor
 | Path | Contents |
 |---|---|
 | `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image, animation and line chart downloads), `stil.js` (settings for dots, names, lines and the base map) and `welt.json` (country outlines from Natural Earth) |
-| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js`, `filter.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, the grouping by keyword, and the **Edit filters** window |
+| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js`, `filter.js` | Loading your own papers: buttons and dialogs including **Find author**, CSV reader, OpenAlex search, the grouping by keyword, and the **Edit filters** window |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
 | `site/tour.js` | The walkthrough that explains the controls step by step on the first visit |

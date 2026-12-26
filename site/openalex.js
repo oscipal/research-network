@@ -11,7 +11,7 @@ let JE = 200;          // Paper je Abfrage; dokumentiert sind 100, angenommen we
 // ende: das Laden kann hier nicht weitergehen, schon geladene Paper bleiben aber brauchbar.
 async function hole(pfad, werte, o) {
   for (let versuch = 0; ; versuch++) {
-    const url = API + pfad + '?' + new URLSearchParams({ per_page: pfad === 'works' ? JE : 100, ...werte, ...(o.key ? { api_key: o.key } : {}) });
+    const url = API + pfad + '?' + new URLSearchParams({ ...(pfad.includes('/') ? {} : { per_page: pfad === 'works' ? JE : 100 }), ...werte, ...(o.key ? { api_key: o.key } : {}) });
     let r, f = {}; try { r = await fetch(url, { signal: o.signal }); if (r.ok) { const d = await r.json(); o.rest = parseFloat(r.headers.get('X-RateLimit-Remaining-USD') ?? NaN); return d; } }
     catch (e) { if (e.name === 'AbortError') throw e; r = null; }
     if (r) f = await r.json().catch(() => ({}));
@@ -43,17 +43,35 @@ export function filter({ worte, von, bis, typ, sprache, mehr }) {
   if (mehr.trim()) f.push(mehr.trim().replace(/^,|,$/g, '')); return f.join(',');
 }
 
+// Autoren zu einem Namen oder einer ORCID, die passendsten zuerst
+export async function autoren(name, { key, signal, melde }) {
+  const orcid = name.match(/\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b/i)?.[0], o = { key, signal, melde, da: 0 };
+  return (await hole('authors', { ...(orcid ? { filter: 'orcid:' + orcid } : { search: name }), per_page: 25, select: 'id,display_name,works_count,last_known_institutions,topics' }, o)).results.filter(a => a.works_count).map(a => ({
+    id: a.id, name: a.display_name, n: a.works_count, wo: (a.last_known_institutions || []).slice(0, 2).map(i => i.display_name).join(', '), themen: (a.topics || []).slice(0, 2).map(t => t.display_name).join(', ') }));
+}
+
+const VOLLE = 100;          // so viele Paper mit gekürzter Autorenliste werden für einen Autor einzeln nachgeladen (kostet kein Kontingent)
+
 // Lädt alle Treffer, die meistzitierten zuerst. halt: Signal, mit dem Geladenen aufzuhören.
-export async function suche(eingabe, { key, signal, halt, melde }) {
-  const o = { key, signal, halt, melde, da: 0, rest: NaN }, grund = filter(eingabe), werte = { sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,keywords' };
-  let gesamt = 0, soll = 0, ende = '';
+// person: Kennungen eines Autors, die zusammen als eine Person zählen; der Datensatz nennt sie dann in autor.
+export async function suche(eingabe, { key, signal, halt, melde, person = [] }) {
+  const o = { key, signal, halt, melde, da: 0, rest: NaN }, grund = filter(eingabe), werte = { sort: 'cited_by_count:desc,publication_date:desc', select: 'id,doi,title,publication_year,authorships,cited_by_count,primary_location,keywords,is_authors_truncated' };
+  let gesamt = 0, soll = 0, ende = '', nachgeladen = 0, gekuerzt = 0;
   const paper = new Map(), autor = new Map(), A = [], inst = new Map(), offen = [];          // inst: Kennung -> Nummer, offen: noch ohne Ort
   const instNr = id => { if (!inst.has(id)) { inst.set(id, inst.size); offen.push(id); } return inst.get(id); };
   // Je Autor nur die genaueste Angabe: Träger wie CNRS oder ESA entfallen neben ihrem eigenen Institut
   const eigene = a => { const l = a.institutions.filter(i => i.id); return l.filter(i => !l.some(k => k !== i && k.id !== i.id && k.lineage?.includes(i.id) && !i.lineage?.includes(k.id))); };
+  // Listen kürzt OpenAlex auf 100 Autoren, dann fehlt der gesuchte vielleicht
+  const ergaenze = async d => {
+    if (person.length) for (const w of d.results) if (w.is_authors_truncated && !paper.has(w.id)) {
+      if (nachgeladen++ < VOLLE) try { w.authorships = (await hole('works/' + kurz(w.id), { select: 'id,authorships' }, o)).authorships; continue; } catch (e) { if (!e.ende && !e.text) throw e; }
+      gekuerzt++; if (!w.authorships.some(a => person.includes(a.author.id))) w.authorships.push({ author: { id: person[0] }, institutions: [] });
+    }
+    nimm(d);
+  };
   const nimm = d => {          // sofort eindampfen, die Antworten selbst wären bei großen Suchen zu viel für den Speicher
     for (const w of d.results) if (!paper.has(w.id)) paper.set(w.id, { y: w.publication_year, t: w.title || 'Untitled', j: w.primary_location?.source?.display_name || '', d: w.doi || w.id, c: w.cited_by_count || 0,
-      a: w.authorships.map(a => { const id = a.author.id || a.raw_author_name; if (!autor.has(id)) { autor.set(id, A.length); A.push(a.author.display_name || a.raw_author_name || 'Unknown'); } return [autor.get(id), eigene(a).map(i => instNr(i.id))]; }),
+      a: w.authorships.map(a => { const id = person.includes(a.author.id) ? person[0] : a.author.id || a.raw_author_name; if (!autor.has(id)) { autor.set(id, A.length); A.push(a.author.display_name || a.raw_author_name || 'Unknown'); } return [autor.get(id), eigene(a).map(i => instNr(i.id))]; }),
       worte: (w.keywords || []).map(k => k.display_name) });
     o.da = paper.size; const reicht = o.da + Math.floor(o.rest / SUCHE) * JE;
     melde(`Loading ${zahl(o.da)} of ${zahl(soll)} papers …${reicht < soll ? ` Your OpenAlex allowance for today covers about ${zahl(Math.round(reicht / 1000) * 1000)}.` : ''}`, .9 * o.da / soll, true);
@@ -62,13 +80,13 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   const orteNach = mindestens => { while (offen.length && offen.length >= mindestens) { const ids = offen.splice(0, 100), k = dran++ % 3; reihe[k] = reihe[k].then(async () => { gefragt += ids.length; try { (await verorte(ids, ohneHalt)).forEach(i => orte.set(i.id, i)); } catch (e) { if (!e.ende) throw e; ende ||= e.ende; } }); reihe[k].catch(() => {}); } return Promise.all(reihe); };
   // false: aufhören, weil gewünscht oder weil der Rest des Kontingents für die Orte gebraucht wird
   const weiter = () => { if (!ende && halt?.aborted) ende = 'stopped early'; if (!ende && o.rest < SUCHE * (laufend + 1) + LISTE * ((inst.size - gefragt) / 100 + 6 * (laufend + 1))) ende = 'daily allowance used up'; return !ende; };
-  const seite = async (mehr, extra = '') => { laufend++; let d; try { d = await hole('works', { ...werte, filter: grund + extra, ...mehr }, o); } finally { laufend--; } nimm(d); orteNach(100); return d; };
+  const seite = async (mehr, extra = '') => { laufend++; let d; try { d = await hole('works', { ...werte, filter: grund + extra, ...mehr }, o); } finally { laufend--; } await ergaenze(d); orteNach(100); return d; };
   const versuche = async f => { try { await f(); } catch (e) { if (!e.ende || !o.da) throw e; ende ||= halt?.aborted ? 'stopped early' : e.ende; } };
 
   const liste = ladeCampus(); melde('Searching OpenAlex …');
   const erste = await hole('works', { ...werte, filter: grund, page: 1 }, o); gesamt = erste.meta.count; if (!gesamt) throw { text: 'OpenAlex found no papers for these filters.' };
   soll = key ? gesamt : Math.min(gesamt, OHNE_KEY);
-  JE = Math.min(JE, erste.meta.per_page || JE); nimm(erste); orteNach(100);
+  JE = Math.min(JE, erste.meta.per_page || JE); await ergaenze(erste); orteNach(100);
   if (soll <= OHNE_KEY) {          // so weit reichen Seitenzahlen
     const seiten = Math.ceil(soll / JE); let n = 2; await Promise.all(Array.from({ length: 4 }, () => versuche(async () => { while (n <= seiten && weiter()) await seite({ page: n++ }); })));
     if (soll < gesamt) ende ||= 'more needs an API key';
@@ -85,5 +103,5 @@ export async function suche(eingabe, { key, signal, halt, melde }) {
   const P = []; for (const p of paper.values()) { p.a.forEach(a => a[1] = a[1].map(i => nr[i]).filter(i => i >= 0)); if (p.y && p.a.some(a => a[1].length)) P.push(p); }
   if (!P.length) throw { text: 'OpenAlex found papers, but none of them names an institute that can be placed on the map.' };
   P.sort((x, y) => y.c - x.c); streue(S); const g = gruppiere(P);
-  return { quelle: 'OpenAlex', gesamt, geladen: paper.size, ende: paper.size < gesamt ? ende : '', S, A, P: P.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art, W: g.W };
+  return { quelle: 'OpenAlex', gesamt, geladen: paper.size, ende: paper.size < gesamt ? ende : '', S, A, P: P.map((p, i) => [p.y, p.t, p.j, p.d, p.c, p.a, g.kat[i]]), KAT: g.namen, gruppe: g.art, W: g.W, ...(person.length ? { autor: autor.get(person[0]), nurAutor: true, gekuerzt } : {}) };
 }
