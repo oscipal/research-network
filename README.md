@@ -10,12 +10,12 @@ The map is published at <https://oscipal.github.io/research-network/>.
 
 The network comes from a Scopus export made on 24 December 2026 and shows 1,409 papers and 974 institutes. The map can load it in two forms:
 
-- **Public data (default).** The files in `site/public/` hold only the year, filter and institutes of each paper. Paper titles, keywords, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing.
+- **Public data (default).** The files in `site/public/` hold only the year, filter and institutes of each paper. Paper titles, keywords, authors, journals, DOIs and citation counts are left out, because Scopus restricts republishing. The only names are the 20 authors with the most papers, each with their total (`autoren.json`). That table in the side panel therefore does not change with the years or filters.
 - **Full data.** With your own export, you can build the full files as described below and add `?data=local` to the address of your local copy. The side panel then also lists papers and authors, and you can search for authors. Git ignores these files.
 
 ## Showing your own papers
 
-Buttons in the panel at the top replace the SMOS preview with other papers. The info button at the top right shows these instructions on the website.
+Two buttons in the panel at the top replace the SMOS preview with other papers. The info button at the top right shows these instructions on the website.
 
 ### From Scopus
 
@@ -51,24 +51,13 @@ Affiliations and author keywords are not always ticked at first. The map cannot 
 
 The map loads every paper the search finds, the most cited first. Without a key, OpenAlex gives at most 10,000 papers per search and about 20,000 a day. A [free API key](https://openalex.org/settings/api) lifts the limit per search and allows about 200,000 papers a day. If the allowance runs out, the map shows what was loaded, and **Show loaded papers** stops a long search early. The key is stored only in your browser and sent only to OpenAlex.
 
-### Collaborations of one author
-
-**Find author** shows who one author worked with over the years. There are two ways to load the papers:
-
-- **Search by name** finds the author in OpenAlex, by name or ORCID. OpenAlex sometimes lists one person several times, so you can tick several entries. For papers with more than 100 authors, the full author list is loaded for the first 100 such papers; the others show only the first 100 authors.
-- **Upload Scopus CSV** reads an export as described above. If one author is on nearly all the papers, the map shows that author. Otherwise you choose one from a list.
-
-In papers that are already loaded, type a name in the search field on the map, or click an author in the list of an institute. **Show all papers** goes back.
-
-The map then shows only this author's papers. Rings mark the author's own institutes. Lines join them only to the institutes of the co-authors, not the co-authors' institutes to each other. The side panel lists co-authors, partner institutes and the author's own institutes, each with a small chart of the joint papers per year. The timeline, **Play**, the filters and the downloads apply to this view too. Click a co-author to see the joint papers.
-
-The SMOS preview has no author names, so an author can only be shown from OpenAlex or your own export.
-
 ### Where institutes are placed
 
 Institutes in your own papers are looked up in a worldwide list, by name for Scopus and by ROR ID for OpenAlex, and placed near their real site. A match only counts if it is close to a city named in the affiliation. Institutes that are not in the list are placed in their city. The dot's details say which of the two applies.
 
 ### After loading
+
+The list button at the top right of the map opens the side panel. It ranks the authors by number of papers, for the years and filters you have chosen.
 
 The loaded data stays in your browser and is shown at `?data=own`. Its name is in the centre of the top panel. Click the name to change it, also for downloads. The bin next to **Download** deletes the data from your browser. **Preview** returns to the SMOS map, and the plain address always opens it. Clicking **Preview** again hides the SMOS map: your own papers come back if you loaded any, otherwise the map is empty (`?data=none`).
 
@@ -81,7 +70,7 @@ The filters and colours come from the loaded papers: the nine most useful keywor
 | Path | Contents |
 |---|---|
 | `site/` | The static page: `index.html`, `karte.js` (map logic), `export.js` (image, animation and line chart downloads), `stil.js` (settings for dots, names, lines and the base map) and `welt.json` (country outlines from Natural Earth) |
-| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js`, `filter.js` | Loading your own papers: buttons and dialogs including **Find author**, CSV reader, OpenAlex search, the grouping by keyword, and the **Edit filters** window |
+| `site/quelle.js`, `scopus.js`, `openalex.js`, `netz.js`, `filter.js` | Loading your own papers: buttons and dialogs, CSV reader, OpenAlex search, the grouping by keyword, and the **Edit filters** window |
 | `site/regeln.json`, `site/orte.json` | Institute rules and places ([GeoNames](https://www.geonames.org/), CC BY 4.0) for the CSV reader, written by `pipeline/webdaten.py` |
 | `site/campus.js`, `site/campus.json`, `site/campus-osm.json` | Lookup of institutes and the worldwide list of their sites, written by `pipeline/campus.py` |
 | `site/tour.js` | The walkthrough that explains the controls step by step on the first visit |
@@ -136,6 +125,8 @@ python3 reduziert.py
 `genau.mjs` (Node.js) uses the [worldwide institute list](#updating-the-worldwide-institute-list) to move institutes from city level to their real site. A few of these sites come from OpenStreetMap (© OpenStreetMap contributors, ODbL). `filter.mjs` works out the filters from the author keywords in `s.csv`, by the same rules as for an uploaded export. It leaves out Data assimilation, Radio frequency interference, Downscaling and Land surface model, which are methods or technical topics, and adds two small topics: VTEC and ionosphere, and solar flux and effects of the Sun. It also writes their names to `site/public/filter.json`.
 
 This writes `site/public/institute.json`, in the same format, and `site/public/paper.json`, which has one entry per paper: year, filter (0 to 9), and one list of institutes per author, without names and not in author order. Authors with the same institutes appear at most twice, which is all the links need.
+
+`node autoren.mjs` writes `site/public/autoren.json`, the 20 authors with the most papers and their totals, from `s.csv`. It needs none of the other steps.
 
 The website reads Scopus exports with a JavaScript version of the same rules. After a change to `rules.txt`, `en.py` or `parse.py`, run `python3 webdaten.py` to update its tables.
 
