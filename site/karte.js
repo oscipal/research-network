@@ -218,7 +218,10 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
   return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
-const geheAutor = a => { waehle({ typ: 'autor', a, ids: [] }); const ids = new Set(aktiv.flatMap(p => { const r = rollen(p, a); return r ? [...r.eigen, ...r.andere] : []; })); if (ids.size) rahmen([...ids], 60); };          // der Ausschnitt zeigt auch die Partner
+const geheAutor = a => {          // wie geheInst, der Ausschnitt zeigt das Institut mit den meisten seiner Paper
+  const n = new Map(); aktiv.forEach(p => rollen(p, a)?.eigen.forEach(i => n.set(i, (n.get(i) || 0) + 1))); waehle({ typ: 'autor', a, ids: [] });
+  if (n.size) rahmen([[...n].reduce((x, y) => y[1] > x[1] ? y : x)[0]], Math.max(T.k, 12));
+};
 const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), ...(bunt ? [b] : []), l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
 // Die Vorschau kennt keine Autoren je Paper, nur eine feste Liste der häufigsten [Name, Paper]
@@ -229,7 +232,7 @@ function autoren() {
   const reihe = voll ? [...z].map(([a, n]) => [A[a], n, a]).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])) : OBEN; if (!reihe.length) return [];
   let rang = 0, vor = 0; const l = reihe.map(([name, n, a], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, name, n, a]; });
   const kopf = (t, scope) => el('th', { textContent: t, scope }), koerper = el('tbody'), mehr = el('button', { textContent: 'Show more' }), tabelle = el('table', { className: 'autoren' }, el('thead', {}, el('tr', {}, kopf('#', 'col'), kopf('Author', 'col'), kopf('Papers', 'col'))), koerper); let k = 0;
-  const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n, a]) => el('tr', {}, el('td', { textContent: nf(r) }), a === undefined ? kopf(name, 'row') : el('th', { scope: 'row' }, el('button', { textContent: name, onclick: () => geheAutor(a) })), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
+  const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n, a]) => el('tr', a === undefined ? {} : { className: 'wahl', onclick: () => geheAutor(a) }, el('td', { textContent: nf(r) }), a === undefined ? kopf(name, 'row') : el('th', { scope: 'row' }, el('button', { textContent: name })), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
   mehr.style.marginTop = '10px'; mehr.onclick = () => zeige(30); zeige(10); return [el('h3', { textContent: 'Authors with the most papers' + (voll ? ` (${nf(l.length)} in total)` : '') }), ...(voll ? [] : [el('p', { textContent: `Top ${l.length} for all years and all filters. This table stays the same when you change them.` })]), tabelle, mehr];
 }
 function info() {
@@ -240,26 +243,24 @@ function info() {
     out.push(...autoren());
     out.push(...liste('Institutes with the most papers', [...n].sort((x, y) => y[1] - x[1]), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     out.push(...liste('Closest collaborations', [...k].sort((x, y) => y[1] - x[1]), ([s, v]) => { const i = Math.floor(s / S.length), j = s % S.length; return zeile(`${S[i][0]} – ${S[j][0]}`, v, () => { waehle({ typ: 'paar', a: [i], b: [j], n: v }); rahmen([i, j], 400); }); }, 8));
-  } else if (wahl.typ === 'inst') {
-    const ids = new Set(wahl.ids), ps = aktiv.filter(p => p.inst.some(i => ids.has(i))), pa = new Map(), au = new Map(), n = new Map();
-    ps.forEach(p => { p.inst.forEach(i => ids.has(i) && n.set(i, (n.get(i) || 0) + 1)); const q = new Set(); p.paare.forEach(([i, j]) => { if (ids.has(i) !== ids.has(j)) q.add(ids.has(i) ? j : i); }); q.forEach(i => pa.set(i, (pa.get(i) || 0) + 1)); p.a.forEach(([a, st]) => { if (st.some(i => ids.has(i))) au.set(a, (au.get(a) || 0) + 1); }); });
-    const s = S[wahl.ids.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]];
-    out.push(el('h2', { textContent: ids.size > 1 ? `${ids.size} institutes around ${s[0]}` : s[0] }));
-    if (ids.size === 1) out.push(el('p', { textContent: (s[4] ? land.of(s[4]) + '. ' : '') + (s[3] ? 'Placed at the approximate site of the institute.' : 'Placed at city level.') }));
-    const kn = el('div', { className: 'kn' }); if (ids.size > 1) kn.append(el('button', { textContent: 'Zoom in', onclick: () => rahmen(wahl.ids) })); kn.append(el('button', { textContent: 'Clear selection', onclick: () => waehle(null) }));
-    out.push(kn, zahlen([[ps.length, 'papers'], ...(voll ? [[au.size, 'authors']] : []), [pa.size, 'partners']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
-    const so = m => [...m].sort((x, y) => y[1] - x[1]);
-    if (ids.size > 1) out.push(...liste('Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
+  } else if (wahl.typ !== 'paar') {          // Institut(e) oder Autor: gleicher Aufbau, nur die Zählung ist verschieden
+    const autor = wahl.typ === 'autor', ids = new Set(wahl.ids), ps = [], n = new Map(), pa = new Map(), au = new Map(), plus = (m, k) => m.set(k, (m.get(k) || 0) + 1), so = m => [...m].sort((x, y) => y[1] - x[1]);
+    for (const p of aktiv) {
+      if (autor) {
+        const r = rollen(p, wahl.a); if (!r) continue; ps.push(p); r.eigen.forEach(i => plus(n, i)); r.andere.forEach(i => { if (!r.eigen.has(i)) plus(pa, i); }); new Set(p.a.map(x => x[0])).forEach(a => { if (a !== wahl.a) plus(au, a); });
+      } else if (p.inst.some(i => ids.has(i))) {
+        ps.push(p); p.inst.forEach(i => ids.has(i) && plus(n, i)); const q = new Set(); p.paare.forEach(([i, j]) => { if (ids.has(i) !== ids.has(j)) q.add(ids.has(i) ? j : i); }); q.forEach(i => plus(pa, i)); new Set(p.a.filter(([, st]) => st.some(i => ids.has(i))).map(x => x[0])).forEach(a => plus(au, a));
+      }
+    }
+    const s = S[autor ? so(n)[0]?.[0] : wahl.ids.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]];
+    out.push(el('h2', { textContent: autor ? A[wahl.a] : ids.size > 1 ? `${ids.size} institutes around ${s[0]}` : s[0] }));
+    if (autor) { if (s) out.push(el('p', { textContent: `${s[0]}${s[4] ? ', ' + land.of(s[4]) : ''}${n.size > 1 ? `, and ${n.size - 1} more` : ''}.` })); }
+    else if (ids.size === 1) out.push(el('p', { textContent: (s[4] ? land.of(s[4]) + '. ' : '') + (s[3] ? 'Placed at the approximate site of the institute.' : 'Placed at city level.') }));
+    const kn = el('div', { className: 'kn' }); if (!autor && ids.size > 1) kn.append(el('button', { textContent: 'Zoom in', onclick: () => rahmen(wahl.ids) })); kn.append(el('button', { textContent: 'Clear selection', onclick: () => waehle(null) }));
+    out.push(kn, zahlen([[ps.length, 'papers'], ...(voll ? [[au.size, autor ? 'co-authors' : 'authors']] : []), [pa.size, 'partners']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
+    if (autor ? n.size : ids.size > 1) out.push(...liste(autor ? 'Institutes of this author' : 'Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     if (pa.size) out.push(...liste('Most frequent partners', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 6), ...liste('Papers', sortP(ps), paperZ));
-  } else if (wahl.typ === 'autor') {
-    const ps = [], ko = new Map(), pa = new Map(), n = new Map(), plus = (m, k) => m.set(k, (m.get(k) || 0) + 1), so = m => [...m].sort((x, y) => y[1] - x[1]);
-    aktiv.forEach(p => { const r = rollen(p, wahl.a); if (!r) return; ps.push(p); new Set(p.a.map(x => x[0])).forEach(a => { if (a !== wahl.a) plus(ko, a); }); r.eigen.forEach(i => plus(n, i)); r.andere.forEach(i => { if (!r.eigen.has(i)) plus(pa, i); }); });
-    out.push(el('h2', { textContent: A[wahl.a] }), el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) })), zahlen([[ps.length, 'papers'], [ko.size, 'co-authors'], [n.size, n.size === 1 ? 'institute' : 'institutes']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
-    if (n.size) out.push(...liste('Institutes', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    if (ko.size) out.push(...liste('Most frequent co-authors', so(ko), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 8));
-    if (pa.size) out.push(...liste('Most frequent partner institutes', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    if (ps.length) out.push(...liste('Papers', sortP(ps), paperZ));
+    if (voll) out.push(...liste(autor ? 'Co-authors' : 'Authors', so(au), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 6), ...liste('Papers', sortP(ps), paperZ));
   } else {
     const a = new Set(wahl.a), c = new Set(wahl.b), ps = aktiv.filter(p => p.paare.some(([i, j]) => a.has(i) && c.has(j) || a.has(j) && c.has(i))); wahl.n = ps.length || 1;
     const nm = l => { const t = S[l.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]][0]; return l.length > 1 ? `${t} and ${l.length - 1} more` : t; };
@@ -272,7 +273,7 @@ const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase
 $('suche').oninput = () => {
   const q = ohne($('suche').value.trim()), r = []; if (q.length > 1) {
     SN.map((n, i) => i).filter(i => SN[i].includes(q)).sort((x, y) => gesamt[y] - gesamt[x]).slice(0, 12).forEach(i => r.push(zeile(S[i][0], gesamt[i], () => { zu(); geheInst(i); })));
-    AN.map((n, i) => i).filter(i => AZ[i] && AN[i].includes(q)).sort((x, y) => AZ[y] - AZ[x]).slice(0, 8).forEach(a => { r.push(zeile(`${A[a]} (author)`, pl(AZ[a]), () => { zu(); geheAutor(a); })); });
+    AN.map((n, i) => i).filter(i => AZ[i] && AN[i].includes(q)).sort((x, y) => AZ[y] - AZ[x]).slice(0, 8).forEach(a => { r.push(zeile(`${A[a]} (author)`, AZ[a], () => { zu(); geheAutor(a); })); });
     if (!r.length) r.push(el('p', { textContent: 'No match', style: 'padding:8px' }));
   } $('treffer').replaceChildren(...r);
 };
