@@ -33,6 +33,8 @@ P = P.map(([y, t, j, d, c, a, kat]) => {
 const jahre = d3.range(d3.min(P, p => p.y) ?? 2000, (d3.max(P, p => p.y) ?? new Date().getFullYear()) + 1), Y0 = jahre[0], Y1 = jahre.at(-1);
 const gesamt = new Float64Array(S.length);
 P.forEach(p => p.inst.forEach(i => gesamt[i]++));
+// Institute eines Autors in einem Paper und die seiner Koautoren; null, wenn er nicht dabei ist
+const rollen = (p, a) => { if (!p.a.some(x => x[0] === a)) return null; const eigen = new Set(), andere = new Set(); p.a.forEach(([x, st]) => st.forEach(i => (x === a ? eigen : andere).add(i))); return { eigen, andere }; };
 
 // ---------- Projektion in virtuelle Koordinaten (Weltbreite 1000)
 const proj = d3.geoMercator().scale(1000 / (2 * Math.PI)).translate([500, 400]).rotate([-11, 0]);
@@ -74,7 +76,7 @@ const leseFarben = schema => { const t = el('i'); if (schema) t.style.colorSchem
 const neu = () => { rechne(); male(); };
 function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
   const C = stufen[L], zu = stufen.zu[L], n = new Float64Array(C.length), intern = new Float64Array(C.length), K = new Map(), WK = new Map(), da = C.map(() => new Set()), kz = C.map(() => new Uint16Array(KAT.length));
-  const ws = wahl && wahl.typ === 'inst' ? new Set(wahl.ids) : null, M = C.length;
+  const ws = wahl?.typ === 'inst' ? new Set(wahl.ids) : null, autor = wahl?.typ === 'autor' ? wahl.a : null, heim = new Set(), M = C.length;
   for (const p of aktiv) {
     const gk = new Set(p.inst.map(i => zu[i])); gk.forEach(c => { n[c]++; kz[c][p.kat]++; }); p.inst.forEach(i => da[zu[i]].add(i));
     const e = new Set(), we = new Set(), inn = new Set();
@@ -82,9 +84,11 @@ function rechne() {           // Knoten und Kanten für Zeitraum + Zoomstufe
       const a = zu[i], c = zu[j]; if (a === c) { inn.add(a); continue; }
       const s = Math.min(a, c) * M + Math.max(a, c); e.add(s); if (ws && ws.has(i) !== ws.has(j)) we.add(s);
     }
+    const r = autor === null ? null : rollen(p, autor);          // Autor gewählt: Linien nur von seinen Instituten zu denen der Koautoren
+    if (r) for (const i of r.eigen) { heim.add(i); for (const j of r.andere) if (zu[i] !== zu[j]) we.add(Math.min(zu[i], zu[j]) * M + Math.max(zu[i], zu[j])); }
     e.forEach(s => K.set(s, (K.get(s) || 0) + 1)); we.forEach(s => WK.set(s, (WK.get(s) || 0) + 1)); inn.forEach(c => intern[c]++);
   }
-  hover = null;
+  hover = null; if (autor !== null) wahl = { ...wahl, ids: [...heim] };
   N = []; C.forEach((c, i) => { if (n[i]) N.push(c.o = { c, i, n: n[i], intern: intern[i], inst: da[i], kz: kz[i], r: radius(n[i]), g: da[i].size > 1 }); });
   N.sort((x, y) => y.n - x.n);
   const mk = (K, ab) => [...K].filter(([, v]) => v >= ab).map(([s, v]) => ({ a: C[Math.floor(s / M)], b: C[s % M], n: v })).sort((x, y) => x.n - y.n);
@@ -101,11 +105,11 @@ function strich(l, farbe, stark) {
   for (const e of l) { const q = bogen(e); if (!sicht(q)) continue; const n = e.n; ctx.globalAlpha = Math.min(.85, stark * Math.min(.5, .1 + .055 * Math.sqrt(n))); ctx.lineWidth = breite(n); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[2], q[3], q[4], q[5]); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }
-const gewaehlt = o => wahl && (wahl.typ === 'inst' ? wahl.ids : wahl.a.concat(wahl.b)).some(i => o.inst.has(i));
+const gewaehlt = o => wahl && (wahl.typ === 'paar' ? wahl.a.concat(wahl.b) : wahl.ids).some(i => o.inst.has(i));
 function zeichne(dpr = devicePixelRatio || 1, oben = 0, blass = true) {          // blass: bei Auswahl den Rest abschwächen
   ctx.setTransform(dpr, 0, 0, dpr, 0, oben * dpr); ctx.fillStyle = farben.wasser; ctx.fillRect(0, 0, b, h);
   ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.k, T.k); ctx.fillStyle = farben.erde; ctx.fill(landPfad); ctx.strokeStyle = farben.grenzen; ctx.lineWidth = 1 / T.k; if (stil.grenzen) ctx.stroke(grenzPfad); if (kueste()) ctx.stroke(kuestePfad); ctx.restore();
-  const w = wahl && wahl.typ === 'inst', pr = wahl && wahl.typ === 'paar';
+  const w = wahl && wahl.typ !== 'paar', pr = wahl && wahl.typ === 'paar';
   if (!wahl) strich(E, farben.linien, stil.linieA); if (w) strich(WE, farben.linien, 1.7 * stil.linieA);
   if (pr) { const z = stufen.zu[L], x = z[wahl.a[0]], y = z[wahl.b[0]]; if (x !== y) strich([{ a: stufen[L][x], b: stufen[L][y], n: wahl.n }], farben.ink, 2); }
   if (hover && hover.a) strich([hover], farben.ink, 2);
@@ -173,7 +177,7 @@ const roK = new ResizeObserver(passt);
 function treffer(x, y) {
   let g = null, gd = 1e9; for (const o of N) { const d = Math.hypot(sx(o.c) - x, sy(o.c) - y); if (d < Math.max(o.r + 4, 12) && d - o.r < gd) { gd = d - o.r; g = o; } }
   if (g) return g; let best = null, bd = 1e9;
-  for (const e of (!wahl ? E : wahl.typ === 'inst' ? WE : [])) {
+  for (const e of (!wahl ? E : wahl.typ !== 'paar' ? WE : [])) {
     const q = bogen(e); if (!sicht(q)) continue; const tol = Math.max(wahl ? 3 : 5, breite(e.n) / 2 + (wahl ? 1 : 2));
     if (x < Math.min(q[0], q[2], q[4]) - tol || x > Math.max(q[0], q[2], q[4]) + tol || y < Math.min(q[1], q[3], q[5]) - tol || y > Math.max(q[1], q[3], q[5]) + tol) continue;
     let vx = q[0], vy = q[1];
@@ -214,6 +218,7 @@ const paperZ = p => { const url = /^https?:/.test(p.d) ? p.d : 'https://doi.org/
   return el('div', { className: 'paper' }, el('a', { href: url, target: '_blank', rel: 'noopener', textContent: p.t }), el('small', { textContent: `${au} · ${p.j}, ${p.y} · cited ${p.c === 1 ? 'once' : nf(p.c) + ' times'}` }), el('small', {}, punkt(p.kat), KAT[p.kat])); };
 const sortP = l => l.slice().sort((x, y) => y.y - x.y || y.c - x.c);
 const geheInst = i => { waehle({ typ: 'inst', ids: [i] }); rahmen([i], Math.max(T.k, 12)); };
+const geheAutor = a => { waehle({ typ: 'autor', a, ids: [] }); const ids = new Set(aktiv.flatMap(p => { const r = rollen(p, a); return r ? [...r.eigen, ...r.andere] : []; })); if (ids.size) rahmen([...ids], 60); };          // der Ausschnitt zeigt auch die Partner
 const anw = ps => { const z = new Uint16Array(KAT.length); ps.forEach(p => z[p.kat]++); const b = el('div', { className: 'anteil' }), l = el('div'); [...z.keys()].filter(k => z[k]).sort((x, y) => z[y] - z[x]).forEach(k => { const i = el('i'); i.style.cssText = `flex:${z[k]};background:var(--k${k})`; b.append(i); l.append(el('div', { className: 'zeile' }, punkt(k), el('span', { textContent: KAT[k] }), el('b', { textContent: z[k] }))); }); return ps.length ? [el('h3', { textContent: gross(ARTEN) }), ...(bunt ? [b] : []), l] : []; };
 const zahlen = l => el('div', { className: 'zahlen' }, ...l.map(([n, t]) => el('div', {}, el('b', { textContent: nf(n) }), t)));
 // Die Vorschau kennt keine Autoren je Paper, nur eine feste Liste der häufigsten [Name, Paper]
@@ -221,10 +226,10 @@ const OBEN = voll || leer ? [] : await fetch('public/autoren.json').then(r => r.
 // Tabelle: Autoren nach Zahl der Paper im gewählten Zeitraum und Filter; wer gleich viele hat, teilt sich den Rang
 function autoren() {
   const z = new Map(); if (voll) aktiv.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => z.set(a, (z.get(a) || 0) + 1)));
-  const reihe = voll ? [...z].map(([a, n]) => [A[a], n]).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])) : OBEN; if (!reihe.length) return [];
-  let rang = 0, vor = 0; const l = reihe.map(([name, n], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, name, n]; });
+  const reihe = voll ? [...z].map(([a, n]) => [A[a], n, a]).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])) : OBEN; if (!reihe.length) return [];
+  let rang = 0, vor = 0; const l = reihe.map(([name, n, a], i) => { if (n !== vor) { rang = i + 1; vor = n; } return [rang, name, n, a]; });
   const kopf = (t, scope) => el('th', { textContent: t, scope }), koerper = el('tbody'), mehr = el('button', { textContent: 'Show more' }), tabelle = el('table', { className: 'autoren' }, el('thead', {}, el('tr', {}, kopf('#', 'col'), kopf('Author', 'col'), kopf('Papers', 'col'))), koerper); let k = 0;
-  const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n]) => el('tr', {}, el('td', { textContent: nf(r) }), kopf(name, 'row'), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
+  const zeige = n => { koerper.append(...l.slice(k, k + n).map(([r, name, n, a]) => el('tr', {}, el('td', { textContent: nf(r) }), a === undefined ? kopf(name, 'row') : el('th', { scope: 'row' }, el('button', { textContent: name, onclick: () => geheAutor(a) })), el('td', { textContent: nf(n) })))); k += n; mehr.hidden = k >= l.length; };
   mehr.style.marginTop = '10px'; mehr.onclick = () => zeige(30); zeige(10); return [el('h3', { textContent: 'Authors with the most papers' + (voll ? ` (${nf(l.length)} in total)` : '') }), ...(voll ? [] : [el('p', { textContent: `Top ${l.length} for all years and all filters. This table stays the same when you change them.` })]), tabelle, mehr];
 }
 function info() {
@@ -246,7 +251,15 @@ function info() {
     const so = m => [...m].sort((x, y) => y[1] - x[1]);
     if (ids.size > 1) out.push(...liste('Institutes in this selection', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 8));
     if (pa.size) out.push(...liste('Most frequent partners', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
-    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => el('div', { className: 'zeile' }, el('span', { textContent: A[a] }), el('b', { textContent: v })), 6), ...liste('Papers', sortP(ps), paperZ));
+    if (voll) out.push(...liste('Authors', so(au), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 6), ...liste('Papers', sortP(ps), paperZ));
+  } else if (wahl.typ === 'autor') {
+    const ps = [], ko = new Map(), pa = new Map(), n = new Map(), plus = (m, k) => m.set(k, (m.get(k) || 0) + 1), so = m => [...m].sort((x, y) => y[1] - x[1]);
+    aktiv.forEach(p => { const r = rollen(p, wahl.a); if (!r) return; ps.push(p); new Set(p.a.map(x => x[0])).forEach(a => { if (a !== wahl.a) plus(ko, a); }); r.eigen.forEach(i => plus(n, i)); r.andere.forEach(i => { if (!r.eigen.has(i)) plus(pa, i); }); });
+    out.push(el('h2', { textContent: A[wahl.a] }), el('div', { className: 'kn' }, el('button', { textContent: 'Clear selection', onclick: () => waehle(null) })), zahlen([[ps.length, 'papers'], [ko.size, 'co-authors'], [n.size, n.size === 1 ? 'institute' : 'institutes']]), el('p', { textContent: `Period ${zr}${fl}` }), ...anw(ps));
+    if (n.size) out.push(...liste('Institutes', so(n), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
+    if (ko.size) out.push(...liste('Most frequent co-authors', so(ko), ([a, v]) => zeile(A[a], v, () => geheAutor(a)), 8));
+    if (pa.size) out.push(...liste('Most frequent partner institutes', so(pa), ([i, v]) => zeile(S[i][0], v, () => geheInst(i)), 6));
+    if (ps.length) out.push(...liste('Papers', sortP(ps), paperZ));
   } else {
     const a = new Set(wahl.a), c = new Set(wahl.b), ps = aktiv.filter(p => p.paare.some(([i, j]) => a.has(i) && c.has(j) || a.has(j) && c.has(i))); wahl.n = ps.length || 1;
     const nm = l => { const t = S[l.slice().sort((x, y) => gesamt[y] - gesamt[x])[0]][0]; return l.length > 1 ? `${t} and ${l.length - 1} more` : t; };
@@ -255,11 +268,11 @@ function info() {
   box.replaceChildren(...out);
 }
 // Suche
-const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SN = S.map(s => ohne(s[0])), AN = A.map(ohne);
+const ohne = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), SN = S.map(s => ohne(s[0])), AN = A.map(ohne), AZ = new Uint32Array(A.length); P.forEach(p => new Set(p.a.map(x => x[0])).forEach(a => AZ[a]++));
 $('suche').oninput = () => {
   const q = ohne($('suche').value.trim()), r = []; if (q.length > 1) {
     SN.map((n, i) => i).filter(i => SN[i].includes(q)).sort((x, y) => gesamt[y] - gesamt[x]).slice(0, 12).forEach(i => r.push(zeile(S[i][0], gesamt[i], () => { zu(); geheInst(i); })));
-    AN.map((n, i) => i).filter(i => AN[i].includes(q)).slice(0, 8).forEach(a => { const st = [...new Set(P.flatMap(p => p.a.filter(x => x[0] === a).flatMap(x => x[1])))]; if (st.length) r.push(zeile(`${A[a]} (author)`, st.length === 1 ? '1 institute' : st.length + ' institutes', () => { zu(); waehle({ typ: 'inst', ids: st }); rahmen(st, 60); })); });
+    AN.map((n, i) => i).filter(i => AZ[i] && AN[i].includes(q)).sort((x, y) => AZ[y] - AZ[x]).slice(0, 8).forEach(a => { r.push(zeile(`${A[a]} (author)`, pl(AZ[a]), () => { zu(); geheAutor(a); })); });
     if (!r.length) r.push(el('p', { textContent: 'No match', style: 'padding:8px' }));
   } $('treffer').replaceChildren(...r);
 };
