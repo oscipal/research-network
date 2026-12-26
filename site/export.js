@@ -24,6 +24,7 @@ function kopfzeile(ctx, farben, titel, jahre, B) {
 function legende(ctx, K, farben, bunt) {
   ctx.font = `500 13px ${SCHRIFT}`;
   const teile = bunt ? sortiert(K.kat).map(k => [K.KAT[k], farben['k' + k]]) : gefiltert(K) ? [['Only ' + (K.kat.size < 4 ? sortiert(K.kat).map(k => K.KAT[k]).join(' · ') : `${K.kat.size} of ${zahl(K)} ${K.ARTEN}`), null]] : [];
+  if (K.ring) teile.push(['Ring = the author’s institute', null]);
   return umbrich(ctx, teile, K.b);
 }
 function umbrich(ctx, teile, breite) {
